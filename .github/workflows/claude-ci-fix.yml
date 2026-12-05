@@ -5,8 +5,7 @@ name: Claude CI Fix
 # 参照する（guchi-apps/issue-deck#1066）。
 #
 # **このファイルはissue-deckの画面（設定＞フリート運用）から配布された雛形である**
-# （guchi-apps/issue-deck#1948）。`with:`の値は同じリポジトリの
-# claude-issue-dispatch.yml から写している。検証コマンド（verify-commands）や
+# （guchi-apps/issue-deck#1948）。検証コマンド（verify-commands）や
 # ビルド用の環境変数（build-env）はリポジトリごとに違うため入っていない。
 # 修正後の検証を強くしたい場合は、issue-deck本体のcallerを参考に後から足す。
 #

@@ -1112,22 +1112,30 @@ issue-deck の新方式リリースは、対象コミットの `deploy.yml` が 
 - `deploy-retry.yml`は**起動したデプロイが失敗したとき**に1回だけ再実行する仕組みで、
   **そもそも起動しなかったとき**には何もしない。役割が違うので混同しない
 
-## マルチエージェント運用（GitHub Actions 無人実行）
+## GitHub Actions の自動レビュー・自動修復
 
-`@claude` コメントを起点に、計画提示〜実装〜develop向けPR作成までを GitHub Actions 上で無人実行する。
-ワークフローの実体は `guchi-apps/issue-deck` にあり、このリポジトリの `.github/workflows/` には
-`uses:` で参照する薄い caller だけを置いている（タグは全 caller で揃える。具体的な版はここに書かず、`.github/workflows/*.yml` の既存の caller と同じタグにする。版を上げたら `prompts-ref` も同じ版に揃える）。
+**Issueの計画・実装はホスト（ローカル）のセッションで行う。** `@claude` コメントで GitHub Actions 上の
+実装を起こす `claude-issue-dispatch.yml` は、共有側の本体が廃止された（guchi-apps/issue-deck#4680。
+`workflows/v53` 以降に存在しない）ため削除した（#894）。**作り直さないこと。**
+
+Actions で無人実行するのは PR のレビューと修復だけ。ワークフローの実体は `guchi-apps/issue-deck` にあり、
+このリポジトリの `.github/workflows/` には `uses:` で参照する薄い caller を置いている
+（タグは全 caller で揃える。具体的な版はここに書かず、`.github/workflows/*.yml` の既存の caller と
+同じタグにする。版を上げたら `prompts-ref` も同じ版に揃える）。
 
 | ファイル | 役割 |
 |---|---|
-| `claude-issue-dispatch.yml` | `@claude` 起点の無人実行（計画提示・実装・PR作成・質問応答） |
+| `claude-review-develop.yml` | develop向けPRの自動レビューと自動マージの判定 |
+| `claude-review-fix.yml` | 自動レビューの指摘の修正 |
+| `claude-ci-fix.yml` | develop向けPRのCI失敗の修正 |
+| `claude-conflict-resolve.yml` | develop向けPRが `develop` とコンフリクトした際の解消 |
+| `claude-pr-repair.yml` | 対応Issueを持たないPR（バンプ・リリース）の修復 |
 | `issue-labels.yml` | Issueの進捗（Project Status）の状態遷移 |
-| `claude-conflict-resolve.yml` | develop向けPRが `develop` とコンフリクトした際の無人解消 |
 
-### 無人実行で使える環境
+### 自動修復で使える環境
 
-**`claude-issue-dispatch.yml` は `runtime-setup: minimal` を指定している。** 準備ステップは全てリポジトリルートで動くが、
-ルートに実質の依存が無いため意味が無い。**依存のインストールは実装エージェント自身が行う。**
+`claude-ci-fix.yml`・`claude-review-fix.yml`・`claude-pr-repair.yml` は `runtime-setup: minimal` を
+指定している。ルートに実質の依存が無いため、**依存のインストールは修復エージェント自身が行う。**
 
 - フロントエンドを触るなら `cd frontend && npm ci`
 - バックエンドを触るなら `pip install -r requirements-dev.txt`
@@ -1137,31 +1145,27 @@ issue-deck の新方式リリースは、対象コミットの `deploy.yml` が 
 こちらも依存のインストールはエージェント自身が `cd frontend && npm ci` から始める。
 
 **Python のバージョンは固定されない。** CI は `setup-python` で 3.11 に固定しているが、
-共有ワークフローに Python のプリセットは無く、実装ステップは**ランナー標準の Python** を使う。
+共有ワークフローに Python のプリセットは無く、**ランナー標準の Python** を使う。
 バージョン依存の挙動に当たった場合は、無理に回避せず `00.check-user` を付けて相談すること。
-
-**`24.screenshot-required` は無人実行では成立しない。** `minimal` のため Playwright が
-インストールされない。ローカル実行でのみ意味を持つラベルとして扱う。
 
 設計・運用の詳細は issue-deck 側を参照する。
 
 - 進捗管理の設計: [progress-status-architecture.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/progress-status-architecture.md)
-- 無人実行の挙動: [multi-agent/dispatch.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/multi-agent/dispatch.md)
+- Actionsでの実装の廃止: [actions-implementation-retirement.md](https://github.com/guchi-apps/issue-deck/blob/main/docs/actions-implementation-retirement.md)
 
-**`/install-github-app` を実行しないこと。** 生成される素の `claude.yml` は
-`claude-issue-dispatch.yml` と同じ `issue_comment` イベントで起動するため、1つのコメントで
-Claude が二重に走る（`subscription-lists` で実際に起きた）。
+**`/install-github-app` を実行しないこと。** 生成される素の `claude.yml` は `@claude` コメントで起動し、
+廃止したはずの Actions での実装経路が、このリポジトリの管理外の形で復活する。
 
 ### `.shared-context/` と `.shared-prompts/`
 
-無人実行のたびにワークツリーへcheckoutされる**リポジトリ管理外**のディレクトリ。
+自動レビュー・自動修復のたびにワークツリーへcheckoutされる**リポジトリ管理外**のディレクトリ。
 `.gitignore` 済み。**編集・`git add`・コミットを一切行わないこと。**
 
 ## ブランチ運用
 
 - `main` は本番と一致するリリース用ブランチ。直接pushは禁止し、`develop` → `main` のPRのみで進める
-- `develop` が日常の開発ブランチ。**デフォルトブランチは `develop`**（`issues`・`issue_comment`
-  イベントはデフォルトブランチのワークフローしか起動しないため、変更すると無人実行が動かなくなる）
+- `develop` が日常の開発ブランチ。**デフォルトブランチは `develop`**（`issues`・`workflow_run`
+  イベントはデフォルトブランチのワークフローしか起動しないため、変更すると進捗同期・自動修復が動かなくなる）
 - Issue専用ブランチは `develop` から作成し、ブランチ名は **`issue-<Issue番号>`** とする（例: `issue-111`）。
   ワークフローはブランチ名から対象Issueを特定するため、**この命名規約に従わないブランチはすべて対象外**になる
 
@@ -1188,11 +1192,11 @@ Claude が二重に走る（`subscription-lists` で実際に起きた）。
 |---|---|
 | `00.check-user` | ユーザーの確認・指示が必要。どの段階でも併用する |
 | `00.qa-answered` | 質問への回答のみ完了（`00.check-user` と常に併用） |
-| `11.local` | ローカル（VSCode等）で対応中。付いている間は無人実行を起動しない |
+| `11.local` | ローカル（VSCode等）で対応中。付いている間は自動のレビュー修正を起動しない |
 | `21.plan-required` | 実装前に計画を提示し承認を得る |
 | `22.merge-confirm-required` | 内容によらず、developへのマージ前に必ず `00.check-user` を付ける |
 | `23.preview-required` | PR作成前に開発サーバーでの画面確認を必須にする |
-| `24.screenshot-required` | PR作成前にスクリーンショット取得を必須にする（**無人実行では成立しない**） |
+| `24.screenshot-required` | PR作成前にスクリーンショット取得を必須にする |
 
 ## 自動マージ不可カテゴリ
 
