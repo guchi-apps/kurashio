@@ -5,8 +5,7 @@ name: Claude PR Repair
 # ワークフローの、本リポジトリ側のトリガー定義（guchi-apps/issue-deck#1293）。
 #
 # **このファイルはissue-deckの画面（設定＞フリート運用）から配布された雛形である**
-# （guchi-apps/issue-deck#1948）。`with:`の値は同じリポジトリの
-# claude-issue-dispatch.yml から写している。
+# （guchi-apps/issue-deck#1948）。
 #
 # **workflow_dispatchのみ**で、自動検知のトリガーは持たない。CI失敗・コンフリクトを検知して
 # 自動で走る経路は claude-ci-fix.yml・claude-conflict-resolve.yml が持っており、そちらと

@@ -1,15 +1,15 @@
 name: Claude Conflict Resolve
 
 # develop向けPRがdevelopとの間でコンフリクトした際、Claude Codeが解消を試みるワークフローの、
-# myroom側のトリガー定義。これが無いと、コンフリクトのたびに人がIssueへ
-# `@claude コンフリクトを解消して`とコメントする必要がある（guchi-apps/issue-deck#315）。
+# myroom側のトリガー定義。これが無いと、コンフリクトのたびに人が
+# 解消する必要がある（guchi-apps/issue-deck#315）。
 #
 # ジョブ本体（detect-conflicts / resolve-conflicts）は持たず、issue-deckの再利用可能
 # ワークフローを`uses:`で参照するだけにしている（issue-deck#1066・#1090）。技術スタックの差は
 # with:のinputsで吸収する。
 #
 # 参照はタグ固定にする。@developを参照するとissue-deck側の不具合が即座に波及するため。
-# `uses:`のタグと`prompts-ref`は必ず同じ値にし、他のcaller（claude-issue-dispatch.yml等）とも
+# `uses:`のタグと`prompts-ref`は必ず同じ値にし、他のcaller（claude-ci-fix.yml等）とも
 # 揃える。`prompts-ref`を空にすると呼び出し元＝myroomの.github/prompts/を読みに行き、
 # myroomはそれを持たないためClaudeステップで落ちる。
 #
