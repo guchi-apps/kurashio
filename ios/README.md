@@ -547,6 +547,26 @@ JWT・固定トークンをウィジェットへ渡す案は採っていない�
 - Swift は subpc でビルドできない。Mac mini・実機で、ウィジェットギャラリーに2つが並ぶこと、
   押下でアプリが開いてトーストが出ること、結果の印が約30秒出ることを確かめる
 
+## ウィジェットの実描画（#898）
+
+issue-deck の「iOS拡張」画面は、ウィジェットの配置イメージ図を、**Macのシミュレータで実際に描画した画像**で出せる
+（取り決めの正は issue-deck の `docs/ios-app.md`「ウィジェットの実描画（#6025）」）。
+
+```bash
+ios/scripts/render-widget-snapshots.sh <出力先>   # Mac mini（guchimac-mini）で描画し、PNGと manifest.json を書く
+```
+
+- テストターゲット `KurashioSnapshotTests`（ホストアプリ無し）と共有スキーム `KurashioSnapshots` が、
+  `ios/SnapshotTests/KurashioWidgetSnapshotTests.swift` で見本データを使い、各ウィジェットを `supportedFamilies` のサイズごとに書き出す。
+  `WidgetSnapshotWriter.swift` は issue-deck のものをそのまま写している（直すときは issue-deck 側に揃える）
+- **表示のビューは `family: WidgetFamily` を引数で受ける**（`@Environment(\.widgetFamily)` は外から差し替えられない）。
+  `Widget` の中では `*WidgetRoot` が環境値を読んで渡す。**新しいサイズ・ウィジェットを足したら、`supportedFamilies` と
+  テストの書き出しを揃える**
+- テストターゲットは `KurashioWidget/` を丸ごとコンパイルし、`@main` のある `KurashioWidgetBundle.swift`・`Info.plist`・
+  entitlements だけを外している。**`@main` を持つファイルを増やしたら、同じ除外（pbxprojの `membershipExceptions`）へ足す**
+- `manifest.json` の `path`・`widget` は画面の機能（`パス#Widget構造体名`）と対応する。構造体名を変えたらテストの `widget:` も直す
+- Apple Watch のコンプリケーション（`KurashioWatchWidget`）は watchOS のシミュレータが要るため対象外（画面ではAIの図のまま）
+
 ## Apple Watch（`KurashioWatch`・`KurashioWatchWidget`・#655）
 
 iPhoneのkurashioと対になるWatchアプリと、文字盤のコンプリケーション。**温度・湿度・CO2濃度を見るだけ**で、

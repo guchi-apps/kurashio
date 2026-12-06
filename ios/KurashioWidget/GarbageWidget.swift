@@ -10,7 +10,7 @@ struct GarbageWidget: Widget {
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: GarbageTimelineProvider()) { entry in
-            GarbageWidgetView(entry: entry)
+            GarbageWidgetRoot(entry: entry)
         }
         .configurationDisplayName("ごみの日")
         .description("次のごみの収集日と品目、これからの予定を表示します。")
@@ -168,5 +168,15 @@ struct GarbageTimelineProvider: TimelineProvider {
                 daysUntil: offset
             )
         }
+    }
+}
+
+/// 環境値のサイズを読んで表示のビューへ渡す（表示のビューは引数で受ける。#898）
+struct GarbageWidgetRoot: View {
+    let entry: GarbageEntry
+    @Environment(\.widgetFamily) private var family
+
+    var body: some View {
+        GarbageWidgetView(entry: entry, family: family)
     }
 }
