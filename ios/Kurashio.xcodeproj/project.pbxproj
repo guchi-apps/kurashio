@@ -77,6 +77,7 @@
 		0786C9B99F5F10A963F3C85F /* KurashioWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KurashioWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		962149968FB3FAC0B434C42A /* KurashioWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = KurashioWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		9255CA6C09874A20B8349153 /* KurashioWatchWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = KurashioWatchWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		A8C1D2E3F40516273849A0B2 /* KurashioSnapshotTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = KurashioSnapshotTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -101,6 +102,15 @@
 			);
 			target = 61508D9C35E8730DFE09F9E8 /* KurashioWatchWidgetExtension */;
 		};
+		A8C1D2E3F40516273849A0B4 /* Exceptions for "KurashioWidget" folder in "KurashioSnapshotTests" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+				KurashioWidget.entitlements,
+				KurashioWidgetBundle.swift,
+			);
+			target = A8C1D2E3F40516273849A0B1 /* KurashioSnapshotTests */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -116,6 +126,7 @@
 			isa = PBXFileSystemSynchronizedRootGroup;
 			exceptions = (
 				3F1C8A2E7B94D05A6E21C7B3 /* Exceptions for "KurashioWidget" folder in "KurashioWidgetExtension" target */,
+				A8C1D2E3F40516273849A0B4 /* Exceptions for "KurashioWidget" folder in "KurashioSnapshotTests" target */,
 			);
 			path = KurashioWidget;
 			sourceTree = "<group>";
@@ -131,6 +142,11 @@
 				79E4C84AF400A6BAD9170792 /* Exceptions for "KurashioWatchWidget" folder in "KurashioWatchWidgetExtension" target */,
 			);
 			path = KurashioWatchWidget;
+			sourceTree = "<group>";
+		};
+		A8C1D2E3F40516273849A0B3 /* SnapshotTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			path = SnapshotTests;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -156,6 +172,11 @@
 			files = (
 			);
 		};
+		A8C1D2E3F40516273849A0B6 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			files = (
+			);
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -166,6 +187,7 @@
 				EABB005DEF35F3465E8D8B37 /* KurashioWidget */,
 				0D76B3F7E89B94B8E78BFBBC /* KurashioWatch */,
 				EB13FCCD4DBFF2468453EBAD /* KurashioWatchWidget */,
+				A8C1D2E3F40516273849A0B3 /* SnapshotTests */,
 				4B52A1F23061842200F8C8D5 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -177,6 +199,7 @@
 				0786C9B99F5F10A963F3C85F /* KurashioWidgetExtension.appex */,
 				962149968FB3FAC0B434C42A /* KurashioWatch.app */,
 				9255CA6C09874A20B8349153 /* KurashioWatchWidgetExtension.appex */,
+				A8C1D2E3F40516273849A0B2 /* KurashioSnapshotTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -270,6 +293,27 @@
 			productReference = 9255CA6C09874A20B8349153 /* KurashioWatchWidgetExtension.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		A8C1D2E3F40516273849A0B1 /* KurashioSnapshotTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A8C1D2E3F40516273849A0B8 /* Build configuration list for PBXNativeTarget "KurashioSnapshotTests" */;
+			buildPhases = (
+				A8C1D2E3F40516273849A0B5 /* Sources */,
+				A8C1D2E3F40516273849A0B6 /* Frameworks */,
+				A8C1D2E3F40516273849A0B7 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				A8C1D2E3F40516273849A0B3 /* SnapshotTests */,
+				EABB005DEF35F3465E8D8B37 /* KurashioWidget */,
+			);
+			name = KurashioSnapshotTests;
+			productName = KurashioSnapshotTests;
+			productReference = A8C1D2E3F40516273849A0B2 /* KurashioSnapshotTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -313,6 +357,7 @@
 				4FFCADDFE12A84120132C906 /* KurashioWidgetExtension */,
 				8ECF0AD2D73066833C461275 /* KurashioWatch */,
 				61508D9C35E8730DFE09F9E8 /* KurashioWatchWidgetExtension */,
+				A8C1D2E3F40516273849A0B1 /* KurashioSnapshotTests */,
 			);
 		};
 /* End PBXProject section */
@@ -338,6 +383,11 @@
 			files = (
 			);
 		};
+		A8C1D2E3F40516273849A0B7 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			files = (
+			);
+		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -357,6 +407,11 @@
 			);
 		};
 		915B769759A5238464886943 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			files = (
+			);
+		};
+		A8C1D2E3F40516273849A0B5 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			files = (
 			);
@@ -753,6 +808,42 @@
 			};
 			name = Release;
 		};
+		A8C1D2E3F40516273849A0B9 /* Debug configuration for PBXNativeTarget "KurashioSnapshotTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6AA3WFTR94;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gucchii.kurashio.SnapshotTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		A8C1D2E3F40516273849A0BA /* Release configuration for PBXNativeTarget "KurashioSnapshotTests" */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = 6AA3WFTR94;
+				GENERATE_INFOPLIST_FILE = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.gucchii.kurashio.SnapshotTests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -793,6 +884,14 @@
 			buildConfigurations = (
 				A060F46A9C559023EAEB1036 /* Debug configuration for PBXNativeTarget "KurashioWatchWidgetExtension" */,
 				E518592DE64A0C2BC0DEDC58 /* Release configuration for PBXNativeTarget "KurashioWatchWidgetExtension" */,
+			);
+			defaultConfigurationName = Release;
+		};
+		A8C1D2E3F40516273849A0B8 /* Build configuration list for PBXNativeTarget "KurashioSnapshotTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				A8C1D2E3F40516273849A0B9 /* Debug configuration for PBXNativeTarget "KurashioSnapshotTests" */,
+				A8C1D2E3F40516273849A0BA /* Release configuration for PBXNativeTarget "KurashioSnapshotTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

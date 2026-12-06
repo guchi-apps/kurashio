@@ -2,8 +2,9 @@ import SwiftUI
 import WidgetKit
 
 struct GarbageWidgetView: View {
-    @Environment(\.widgetFamily) private var family
     let entry: GarbageEntry
+    /// 置き場所（サイズ）。書き出し（`ios/SnapshotTests`）が環境値を差し替えられないため引数で受ける（#898）
+    let family: WidgetFamily
 
     var body: some View {
         if let upcoming = entry.upcoming {
