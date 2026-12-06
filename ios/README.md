@@ -399,10 +399,11 @@ Xcode の開発ビルドは `aps-environment` が `development`（APNsは sandbo
 - 外部サイトへのリンク・`target="_blank"` は Safari 等で開く（Web版の画面だけをアプリの中で開く）
 - `window.confirm()`（記録の削除など）はアプリ側でダイアログを出す。実装しないと常に「キャンセル」になる
 
-## ホーム画面ウィジェット（`KurashioWidget`・#537）
+## ホーム画面ウィジェット（`KurashioEnergyWidget`・#537）
 
-室温・ゴミの日・今日の電気量を表示する、iOS標準のホーム画面ウィジェット（Small/Medium/Large）。
-**Largeには電気の操作ボタンも並ぶ**（#546。下の「電気の操作ボタン」の節）。
+ホーム画面のウィジェットは「今日の電気」（`KurashioEnergyWidget`）だけ。室温・ゴミの日・電気の操作を出していた
+センサーウィジェット（`KurashioWidget`。ロック画面の室温を含む）は #908 で削除した。**配布済みのアプリでは、
+次の版を入れるとホーム画面・ロック画面から消える（置いていた場合は置き直しになる）。**
 
 ごみの日だけを出す別ウィジェット（`GarbageWidget`・#647）は #900 で削除した。スナップショットの
 `garbageUpcoming`・`garbageCollectionTime` は共有Swiftの整合チェックのため残してあるが、読む側は無い。
@@ -440,41 +441,12 @@ App Group共有のUserDefaultsへ書き写す方式にした。
    `{type: "widgetSnapshotCleared"}` を送る
 2. `WebViewModel.swift` がこれを受け、`SharedWidgetSnapshot.swift`（App Group共有のUserDefaults）へ
    書き写す
-3. Widget の `KurashioTimelineProvider` はこれを読むだけで、**ネットワーク通信・トークンの
+3. Widget の Timeline Provider はこれを読むだけで、**ネットワーク通信・トークンの
    リフレッシュは一切行わない**
 
 当初はこのスナップショット方式だけで、**Widgetのデータはダッシュボードを開いたときにしか更新されなかった**。
 その後、端末用の読み取りトークンで閉じている間も取れるようになった（#683・「アプリを閉じている間の自動更新」の節）。
 このスナップショットは、表示するセンサーの選択・並びと、トークンが無いときの表示の元として残っている。
-
-### 室温・湿度を出すセンサーはウィジェット側で選ぶ（#560）
-
-ホーム画面のウィジェットを長押し →「ウィジェットを編集」→「センサー」で選ぶ（`SensorSelection.swift` の
-`SelectSensorIntent`）。選択肢は**ダッシュボードで表示中のセンサーのカード**で、Web側
-（`frontend/lib/widget-sensors.ts` の `buildWidgetSensors()`）がスナップショットの `sensors` に並び順どおり入れて
-送っている。ネットワークからは取らないので、アプリでダッシュボードを一度も開いていなければ候補は空。
-
-- **選ばないとき（自動）は、並び順で最初の受信中のセンサー**（`pickDefaultWidgetSensor()`）。以前はデバイスID 1 に
-  固定しており、ID 1 のセンサーを止めて非表示にすると、ダッシュボードがそのIDを取得しないため室温が「—」になった
-- 選んだセンサーをダッシュボードで非表示にすると一覧から消え、表示は自動へ倒れる（選んだ設定そのものは残る）
-- 受信が止まっているセンサーは値に「受信が止まっています」を添える
-- **Smallは CO2 も出し、「2つ目のセンサー」を選ぶと2台を上下2段で並べる**（#569）。2つ目が未選択・一覧から
-  消えた・1つ目と同じときは1台表示へ倒す（2つ目は `reading()` の既定フォールバックを使わず
-  `secondReading()` で探す。使うと消えたセンサーの段に既定の値が出て同じ値が2段並ぶ）
-- **Medium は最大4台を並べる**（#614）。「2〜4つ目のセンサー」を選んだ順に、1台は大きく・2台は左右・
-  3〜4台は2×2で出す。3つ目・4つ目は Medium だけで使い、Small・Large では無視する。未選択・一覧から消えた・
-  すでに出しているセンサーと同じものは詰めて落とす（`KurashioEntry.mediumReadings`。同じ値が並ばないため）。
-  Web側・`SharedWidgetSnapshot.swift` は変えていない（`sensors` にすでに全センサーが入っている）
-- **ウィジェット名は「センサー」、最下部に取得時刻を出す**（#745）。時刻は表示中のセンサーの `measuredAt`
-  のうち最も古いもの（`MeasuredTimeLabel`）。JSTの文字列から切り出し、端末のタイムゾーンでは解釈し直さない。
-  `measuredAt` が無い古いスナップショットでは行ごと出さない。`merged()` もバックグラウンド更新で時刻を差し替える
-- **CO2の段階（緑・黄・赤）の判定はWeb側の `getCo2Level()` だけが持つ。** `WidgetSensor.co2Level` で届いた
-  段階にSwiftが色を当てるだけで、ppmのしきい値はSwiftに書かない
-- **保存するときに項目ごとに型を整える**（`SharedWidgetSnapshot.save()`）。WKWebView から届いた辞書をそのまま
-  JSONにして読む側で `JSONDecoder` に通すと、整数の項目が小数で書き出されただけで全体が読めず、
-  「アプリでダッシュボードを開いてください」のままになる
-- 受け取ったアプリはそのたびにWidgetの再読み込みを求める（1日あたりの上限あり）ため、Web側
-  （`NativeWidgetSnapshotSync`）は中身が前回と同じなら送らない
 
 **`SharedWidgetSnapshot.swift` はメインApp・Widget Extensionの両方のフォルダに同じ内容を置いている。**
 Xcode16のファイルシステム同期グループ（`PBXFileSystemSynchronizedRootGroup`）は1ファイルが
@@ -482,20 +454,11 @@ Xcode16のファイルシステム同期グループ（`PBXFileSystemSynchronize
 `ios/Kurashio/SharedWidgetSnapshot.swift` と `ios/KurashioWidget/SharedWidgetSnapshot.swift` の
 両方を揃えること。
 
-### ロック画面の室温（`accessoryCircular`・`accessoryRectangular`・`accessoryInline`・#676）
+### 電気の操作ボタン（#546）
 
-`KurashioWidget` に3つのファミリを足しただけで、別のウィジェットではない（センサー選択・データ・更新の仕組みはホーム画面と同じ）。
-`KurashioWidgetView.swift` の `LockScreenView` が描く。
-
-- **ロック画面は単色（vibrant）で描かれる**ので色は使わない。受信停止は「・受信停止」「停止」の文字で示す
-- **センサーは1つ目（「センサー」）だけを使う。** ロック画面の編集画面にも2つ目以降の欄が並ぶ（`parameterSummary` での出し分けは、
-  Xcode が無い環境でビルドを確かめられないため見送り。説明文で案内している）
-- 更新はダッシュボードを開いたときだけ（ホーム画面ウィジェットと同じ）
-
-実機での確認: ロック画面を長押し → カスタマイズ → ウィジェットを追加 →「センサー」から円形・長方形・時計の上（インライン）を置き、
-値が表示されること、「ウィジェットを編集」にセンサー欄が出ること、ダッシュボードを開いたあとに値が更新されることを見る。
-
-### 電気の操作ボタン（Large・#546）
+> Largeのセンサーウィジェットは #908 で削除した。**いまはウィジェットに操作ボタンを置く場所が無く**、
+> 以下は `PressButtonIntent.swift`・`WidgetPressStore`・Web側の受け口が残っている理由と仕組みの記録。
+> 操作ボタンを置くウィジェットを作り直すときの前提になる。
 
 **ウィジェットは送信しない。認証を持たないので、アプリ（WKWebView）のログイン済みセッションで送る。**
 JWT・固定トークンをウィジェットへ渡す案は採っていない（別プロセスの refresh token 更新がログアウトを起こす・#537。
@@ -522,7 +485,7 @@ JWT・固定トークンをウィジェットへ渡す案は採っていない�
 ### 単独の操作ウィジェットは廃止
 
 エアコンの操作（`KurashioAirconWidget`・#901）と電気の操作（`KurashioRemoteWidget`・#902）の単独ウィジェットは削除した。
-Large の `kurashio` ウィジェット内の電気の操作ボタンは残っている。`PressAirconIntent`・スナップショットの `aircons`・
+Large の `kurashio` ウィジェット内の電気の操作ボタンも、センサーウィジェットごと #908 で削除した。`PressAirconIntent`・スナップショットの `aircons`・
 Web側の `widget-aircon.ts` は、押下の保留の受け渡しと共有しているためそのまま残している。
 
 ## ウィジェットの実描画（#898）
