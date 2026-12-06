@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.2.3",
+    date: "2026-12-06",
+    changes: [
+      "iOSアプリのホーム画面ウィジェットのうち、「ごみの日」「エアコンの操作」「電気の操作」の3つを廃止しました。これらを配置していた場合は、アプリを入れ直すと表示されなくなります。ほかのウィジェットは引き続き使えます。",
+    ],
+  },
+  {
     version: "5.2.0",
     date: "2026-11-28",
     changes: [
