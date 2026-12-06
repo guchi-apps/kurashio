@@ -7,7 +7,6 @@ struct KurashioWidgetBundle: WidgetBundle {
         KurashioWidget()
         GarbageWidget()
         KurashioRemoteWidget()
-        KurashioAirconWidget()
         KurashioEnergyWidget()
     }
 }
