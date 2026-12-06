@@ -18,7 +18,7 @@ enum SharedWidgetSnapshot {
     private static let suiteName = "group.com.gucchii.kurashio"
     private static let key = "widgetSnapshot"
 
-    /// 「ウィジェットを編集」で選べるセンサー1つぶんの値（#560。Web側の `WidgetSensor`）
+    /// Apple Watch へ渡すセンサー1つぶんの値（Web側の `WidgetSensor`）
     struct Sensor: Codable, Hashable {
         var id: Int
         var name: String
@@ -70,12 +70,9 @@ enum SharedWidgetSnapshot {
     }
 
     struct Snapshot: Codable {
-        /// センサーを選んでいないときに出す室温・湿度（Web側の `pickDefaultWidgetSensor()`）
-        var roomTemperature: Double?
-        var roomHumidity: Double?
-        /// 上の値を取ったセンサーのID
+        /// Apple Watch へ渡す既定のセンサーのID（Web側の `pickDefaultWidgetSensor()`。`WatchSnapshot.payload(from:)` が読む）
         var defaultSensorId: Int?
-        /// 選べるセンサーの一覧（ダッシュボードの並び順）。#560 より前のWeb版からは届かない
+        /// Apple Watch へ渡すセンサーの一覧（ダッシュボードの並び順。`WatchSnapshot.payload(from:)` が読む）
         var sensors: [Sensor]?
         /// 次に収集される品目名（複数なら「・」区切り）。予定が無ければ nil
         var garbageLabel: String?
@@ -99,62 +96,7 @@ enum SharedWidgetSnapshot {
         var aircons: [Aircon]?
     }
 
-    /// ウィジェットに出す室温・湿度。`name` は選んだ（または既定の）センサーの名前で、
-    /// `sensors` を持たない古いスナップショットでは nil
-    struct RoomReading {
-        var name: String?
-        var temperature: Double?
-        var humidity: Double?
-        var co2: Double?
-        var co2Level: String?
-        var stale: Bool
-        var measuredAt: String? = nil
-    }
-
     private static let logger = Logger(subsystem: "com.gucchii.kurashio", category: "WidgetSnapshot")
-
-    /// 選んだセンサー（`sensorId`）の値。選んでいない・一覧から消えた（ダッシュボードで非表示にした）
-    /// ときは、Web側が決めた既定のセンサーへ倒す
-    static func reading(in snapshot: Snapshot, sensorId: Int?) -> RoomReading {
-        let sensors = snapshot.sensors ?? []
-        if let sensor = sensors.first(where: { $0.id == sensorId })
-            ?? sensors.first(where: { $0.id == snapshot.defaultSensorId }) {
-            return RoomReading(
-                name: sensor.name,
-                temperature: sensor.temperature,
-                humidity: sensor.humidity,
-                co2: sensor.co2,
-                co2Level: sensor.co2Level,
-                stale: sensor.stale,
-                measuredAt: sensor.measuredAt
-            )
-        }
-        return RoomReading(
-            name: nil,
-            temperature: snapshot.roomTemperature,
-            humidity: snapshot.roomHumidity,
-            co2: nil,
-            co2Level: nil,
-            stale: false
-        )
-    }
-
-    /// 「2つ目のセンサー」の値（#569）。**`reading()` と違い、既定のセンサーへ倒さない。**
-    /// 一覧から消えた（ダッシュボードで非表示にした）センサーで既定へ倒すと、1つ目と同じ値が
-    /// 2段並ぶため、見つからなければ nil を返して呼ぶ側に2段目を出させない
-    static func secondReading(in snapshot: Snapshot, sensorId: Int?) -> RoomReading? {
-        guard let sensorId,
-              let sensor = snapshot.sensors?.first(where: { $0.id == sensorId }) else { return nil }
-        return RoomReading(
-            name: sensor.name,
-            temperature: sensor.temperature,
-            humidity: sensor.humidity,
-            co2: sensor.co2,
-            co2Level: sensor.co2Level,
-            stale: sensor.stale,
-            measuredAt: sensor.measuredAt
-        )
-    }
 
     /// App Group が entitlements で有効になっていないと、`UserDefaults(suiteName:)` は nil を返さず
     /// **そのプロセス専用の保存先**を黙って返す（アプリが書いた値をWidgetが読めない）。
@@ -176,8 +118,6 @@ enum SharedWidgetSnapshot {
     /// ください」のままになる。ここで項目ごとに型を整えてから `Snapshot` として保存する
     static func save(_ raw: [String: Any]) {
         let snapshot = Snapshot(
-            roomTemperature: double(raw["roomTemperature"]),
-            roomHumidity: double(raw["roomHumidity"]),
             defaultSensorId: double(raw["defaultSensorId"]).map { Int($0.rounded()) },
             sensors: (raw["sensors"] as? [[String: Any]])?.compactMap(sensor),
             garbageLabel: raw["garbageLabel"] as? String,
@@ -232,11 +172,6 @@ enum SharedWidgetSnapshot {
             updated.stale = latest.stale
             updated.measuredAt = latest.measuredAt ?? sensor.measuredAt
             return updated
-        }
-        // `sensors` を持たない古いスナップショットのための室温・湿度も、既定のセンサーに合わせる
-        if let id = snapshot.defaultSensorId, let latest = fetched[id] {
-            result.roomTemperature = latest.temperature
-            result.roomHumidity = latest.humidity
         }
         return result
     }

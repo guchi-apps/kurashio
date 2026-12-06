@@ -146,15 +146,9 @@ export async function startNativeGoogleSignIn(): Promise<boolean> {
 
 /** iPhoneのホーム画面ウィジェット（`ios/KurashioWidget/`）が表示する値 */
 export interface WidgetSnapshot {
-  /**
-   * ウィジェットでセンサーを選んでいないときに出す室温・湿度（`pickDefaultWidgetSensor()`）。
-   * `sensors` を読めない古いアプリのためにも残している
-   */
-  roomTemperature: number | null;
-  roomHumidity: number | null;
-  /** 上の値を取ったセンサーのID。該当が無ければ null */
+  /** Apple Watch の既定のセンサーのID（`pickDefaultWidgetSensor()`）。該当が無ければ null */
   defaultSensorId: number | null;
-  /** 「ウィジェットを編集」で選べるセンサーの一覧（#560・`buildWidgetSensors()`） */
+  /** Apple Watch へ渡すセンサーの一覧（#560・`buildWidgetSensors()`） */
   sensors: WidgetSensor[];
   /**
    * 受信停止とみなす分数（`GET /api/sensors/status` の `threshold_minutes`）。Apple Watch が、開いたまま
