@@ -522,13 +522,12 @@ JWT・固定トークンをウィジェットへ渡す案は採っていない�
   プロセスで動くため、アプリ側でもコンパイルが要る）。変更は両方揃える
 - Swift は subpc でビルドできない。Mac mini と実機で、コールドスタート・起動済み・未ログイン・機内モードを確かめること
 
-### 電気・エアコンの操作ウィジェット（Small・Medium・#649）
+### エアコンの操作ウィジェット（Small・Medium・#649）
 
-`kurashio` ウィジェットとは別に、操作専用の2つ（`KurashioRemoteWidget`・`KurashioAirconWidget`）を
-ウィジェットギャラリーから置ける。設定項目は持たず、プロバイダは `ControlTimelineProvider` を共有する。
+`kurashio` ウィジェットとは別に、操作専用の `KurashioAirconWidget` をウィジェットギャラリーから置ける。
+設定項目は持たない。単独の「電気の操作」ウィジェット（`KurashioRemoteWidget`）は #902 で削除した
+（Large の `kurashio` ウィジェット内の電気の操作ボタンは残っている）。
 
-- **電気の操作**: Smallは先頭2件、Mediumは先頭6件（ダッシュボードで表示中のボタン）。押下は #546 と同じ
-  `PressRemoteButtonIntent`
 - **エアコンの操作**: Small・Mediumとも**ダッシュボードで表示中の1台**（Mediumは左に状態・右にボタン）。電源の「オン」「オフ」と設定温度の「−」「＋」（0.5℃）。
   `PressAirconIntent`（`acId` と `action` = `power_on` / `power_off` / `temp_up` / `temp_down`）
 - 送り方は電気の操作と同じ（ウィジェットは認証を持たず、アプリが前面に出て Web のセッションが

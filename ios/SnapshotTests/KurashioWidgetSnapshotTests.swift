@@ -114,12 +114,9 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
             }
         }
 
-        // 電気の操作（KurashioRemoteWidget）・エアコンの操作（KurashioAirconWidget）
+        // エアコンの操作（KurashioAirconWidget）
         let controlEntry = ControlEntry(date: now, snapshot: snapshot, pressResult: nil)
         for (family, surface) in [(WidgetFamily.systemSmall, WidgetSnapshotSurface.systemSmall), (.systemMedium, .systemMedium)] {
-            try writer.write(path: Self.directory + "RemoteWidget.swift", widget: "KurashioRemoteWidget", surface: surface) {
-                RemoteWidgetView(entry: controlEntry, family: family)
-            }
             try writer.write(path: Self.directory + "AirconWidget.swift", widget: "KurashioAirconWidget", surface: surface) {
                 AirconWidgetView(entry: controlEntry, family: family)
             }
