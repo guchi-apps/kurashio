@@ -404,11 +404,8 @@ Xcode の開発ビルドは `aps-environment` が `development`（APNsは sandbo
 室温・ゴミの日・今日の電気量を表示する、iOS標準のホーム画面ウィジェット（Small/Medium/Large）。
 **Largeには電気の操作ボタンも並ぶ**（#546。下の「電気の操作ボタン」の節）。
 
-**ごみの日だけを出す別ウィジェット（`GarbageWidget`・kind `KurashioGarbageWidget`・Small/Medium・#647）**
-も同じバンドルに入っている。スナップショットの `garbageUpcoming`（今日以降の収集日・最大5件）と
-`garbageCollectionTime` から描く。**日数は保存せず端末の日付（JST）で数え**、0時と各収集日の収集時刻に
-タイムラインのエントリを積むので、ダッシュボードを開かない日も表示が進む。アプリ側の再読み込みは
-`reloadAllTimelines()` なので、ウィジェットを増やしても `WebViewModel.swift` を直す必要はない。
+ごみの日だけを出す別ウィジェット（`GarbageWidget`・#647）は #900 で削除した。スナップショットの
+`garbageUpcoming`・`garbageCollectionTime` は共有Swiftの整合チェックのため残してあるが、読む側は無い。
 
 ### 「今日の電気」ウィジェット（`KurashioEnergyWidget`・#648）
 
@@ -522,30 +519,31 @@ JWT・固定トークンをウィジェットへ渡す案は採っていない�
   プロセスで動くため、アプリ側でもコンパイルが要る）。変更は両方揃える
 - Swift は subpc でビルドできない。Mac mini と実機で、コールドスタート・起動済み・未ログイン・機内モードを確かめること
 
-### 電気・エアコンの操作ウィジェット（Small・Medium・#649）
+### 単独の操作ウィジェットは廃止
 
-`kurashio` ウィジェットとは別に、操作専用の2つ（`KurashioRemoteWidget`・`KurashioAirconWidget`）を
-ウィジェットギャラリーから置ける。設定項目は持たず、プロバイダは `ControlTimelineProvider` を共有する。
+エアコンの操作（`KurashioAirconWidget`・#901）と電気の操作（`KurashioRemoteWidget`・#902）の単独ウィジェットは削除した。
+Large の `kurashio` ウィジェット内の電気の操作ボタンは残っている。`PressAirconIntent`・スナップショットの `aircons`・
+Web側の `widget-aircon.ts` は、押下の保留の受け渡しと共有しているためそのまま残している。
 
-- **電気の操作**: Smallは先頭2件、Mediumは先頭6件（ダッシュボードで表示中のボタン）。押下は #546 と同じ
-  `PressRemoteButtonIntent`
-- **エアコンの操作**: Small・Mediumとも**ダッシュボードで表示中の1台**（Mediumは左に状態・右にボタン）。電源の「オン」「オフ」と設定温度の「−」「＋」（0.5℃）。
-  `PressAirconIntent`（`acId` と `action` = `power_on` / `power_off` / `temp_up` / `temp_down`）
-- 送り方は電気の操作と同じ（ウィジェットは認証を持たず、アプリが前面に出て Web のセッションが
-  `POST /api/aircon/units/{ac_id}/control` を送る）。押下の保留（`WidgetPressStore.Pending`）に
-  `acId`・`action` を足しただけで、保留の受け渡し・最大1回・60秒の期限は共通
-- **温度の＋−は、押した時点で `GET /api/aircon/units/{ac_id}/state` を読み直して計算する。** ウィジェットの
-  表示値はダッシュボードを開いたときのもので古いことがあるため、表示値からの差分は送らない
-- **電源は状態に頼らず「オン」「オフ」の2ボタン**にしている（表示が古いと入切が逆になるため）
-- スナップショットの `aircons` は、操作できる構成（白くまくんの設定済み・オンライン）のときだけ入り、
-  **ダッシュボードが状態を持つ表示中の1台だけ**（2台目のために取得を増やさない）。操作できないときは
-  「操作できるエアコンがありません」を出す
-- **自動運転の設定温度は温度ではなくシフト量。** ウィジェットは `mode` が AUTO のとき「自動 +1.0」と出し、
-  ＋−は Web 側の `stepAirconTemperature()`（AUTOは±5.0の範囲）で計算する
-- Webの反映は `frontend/lib/widget-aircon.ts`（スナップショットの組み立て・操作の型）と
-  `components/native-widget-press-receiver.tsx`（送信）。`WebViewModel` は結果の ack ですべてのウィジェットを再読み込みする
-- Swift は subpc でビルドできない。Mac mini・実機で、ウィジェットギャラリーに2つが並ぶこと、
-  押下でアプリが開いてトーストが出ること、結果の印が約30秒出ることを確かめる
+## ウィジェットの実描画（#898）
+
+issue-deck の「iOS拡張」画面は、ウィジェットの配置イメージ図を、**Macのシミュレータで実際に描画した画像**で出せる
+（取り決めの正は issue-deck の `docs/ios-app.md`「ウィジェットの実描画（#6025）」）。
+
+```bash
+ios/scripts/render-widget-snapshots.sh <出力先>   # Mac mini（guchimac-mini）で描画し、PNGと manifest.json を書く
+```
+
+- テストターゲット `KurashioSnapshotTests`（ホストアプリ無し）と共有スキーム `KurashioSnapshots` が、
+  `ios/SnapshotTests/KurashioWidgetSnapshotTests.swift` で見本データを使い、各ウィジェットを `supportedFamilies` のサイズごとに書き出す。
+  `WidgetSnapshotWriter.swift` は issue-deck のものをそのまま写している（直すときは issue-deck 側に揃える）
+- **表示のビューは `family: WidgetFamily` を引数で受ける**（`@Environment(\.widgetFamily)` は外から差し替えられない）。
+  `Widget` の中では `*WidgetRoot` が環境値を読んで渡す。**新しいサイズ・ウィジェットを足したら、`supportedFamilies` と
+  テストの書き出しを揃える**
+- テストターゲットは `KurashioWidget/` を丸ごとコンパイルし、`@main` のある `KurashioWidgetBundle.swift`・`Info.plist`・
+  entitlements だけを外している。**`@main` を持つファイルを増やしたら、同じ除外（pbxprojの `membershipExceptions`）へ足す**
+- `manifest.json` の `path`・`widget` は画面の機能（`パス#Widget構造体名`）と対応する。構造体名を変えたらテストの `widget:` も直す
+- Apple Watch のコンプリケーション（`KurashioWatchWidget`）は watchOS のシミュレータが要るため対象外（画面ではAIの図のまま）
 
 ## Apple Watch（`KurashioWatch`・`KurashioWatchWidget`・#655）
 
