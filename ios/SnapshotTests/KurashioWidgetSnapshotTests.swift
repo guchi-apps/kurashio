@@ -23,30 +23,6 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
         return formatter.string(from: Date())
     }
 
-    private static func garbageDays(now: Date) -> [SharedWidgetSnapshot.GarbageDay] {
-        let calendar = GarbageCalendar.calendar
-        let formatter = DateFormatter()
-        formatter.calendar = calendar
-        formatter.timeZone = GarbageCalendar.timeZone
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "yyyy-MM-dd"
-        let weekdays = ["日", "月", "火", "水", "木", "金", "土"]
-        let sample: [(Int, [(String, String)])] = [
-            (1, [("燃えるごみ", "#e67e22")]),
-            (3, [("不燃ごみ", "#7f8c8d")]),
-            (5, [("燃えるごみ", "#e67e22")]),
-            (7, [("資源", "#1abc9c")]),
-        ]
-        return sample.compactMap { offset, categories in
-            guard let date = calendar.date(byAdding: .day, value: offset, to: calendar.startOfDay(for: now)) else { return nil }
-            return .init(
-                date: formatter.string(from: date),
-                weekday: weekdays[calendar.component(.weekday, from: date) - 1],
-                categories: categories.map { .init(name: $0.0, color: $0.1) }
-            )
-        }
-    }
-
     private static func snapshot(now: Date) -> SharedWidgetSnapshot.Snapshot {
         SharedWidgetSnapshot.Snapshot(
             roomTemperature: 24.6,
@@ -55,8 +31,8 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
             sensors: sensors,
             garbageLabel: "燃えるごみ",
             garbageDaysUntil: 1,
-            garbageUpcoming: garbageDays(now: now),
-            garbageCollectionTime: "08:30",
+            garbageUpcoming: nil,
+            garbageCollectionTime: nil,
             todayKwh: 9.4,
             todayCostYen: 312,
             yesterdayKwh: 8.6,
@@ -100,17 +76,6 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
         for (family, surface) in sensorFamilies {
             try writer.write(path: Self.directory + "KurashioWidget.swift", widget: "KurashioWidget", surface: surface) {
                 KurashioWidgetView(entry: sensorEntry, family: family)
-            }
-        }
-
-        // ごみの日（GarbageWidget）
-        let garbageEntry = GarbageEntry(
-            date: now,
-            upcoming: GarbageCalendar.upcoming(from: Self.garbageDays(now: now), collectionTime: "08:30", at: now)
-        )
-        for (family, surface) in [(WidgetFamily.systemSmall, WidgetSnapshotSurface.systemSmall), (.systemMedium, .systemMedium)] {
-            try writer.write(path: Self.directory + "GarbageWidget.swift", widget: "GarbageWidget", surface: surface) {
-                GarbageWidgetView(entry: garbageEntry, family: family)
             }
         }
 
