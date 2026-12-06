@@ -2,7 +2,7 @@ import type { DisplayOrderItem } from "@/lib/display-order";
 import { getCo2Level, type Co2Level } from "@/lib/device-metrics";
 import type { LatestData } from "@/lib/types";
 
-/** ホーム画面ウィジェットで選べるセンサー1つぶんの値（`SharedWidgetSnapshot.Sensor` と同じ形） */
+/** Apple Watch へ渡すセンサー1つぶんの値（`SharedWidgetSnapshot.Sensor`・`WatchSnapshot.Sensor` と同じ形） */
 export interface WidgetSensor {
   id: number;
   name: string;
@@ -27,8 +27,8 @@ export interface WidgetSensor {
 /**
  * iPhoneのホーム画面ウィジェット（#537）で選べるセンサーの一覧を、ダッシュボードのカードから作る（#560）。
  *
- * ウィジェットは「ウィジェットを編集」で表示するセンサーを選ぶ（`ios/KurashioWidget/SensorSelection.swift`）。
- * 選択肢はここで渡した一覧だけで、**ダッシュボードで表示中のセンサーのカード**を並び順どおりに並べる
+ * センサーのウィジェットは削除済みで、今この一覧を読むのは Apple Watch（`ios/Kurashio/WatchSnapshot.swift` の
+ * `payload(from:)`）だけ。**ダッシュボードで表示中のセンサーのカード**を並び順どおりに並べる
  * （非表示のセンサーはダッシュボードが値を取得していないため載せない）。
  *
  * @param visibleDisplayOrder 非表示を除いたダッシュボードの並び
@@ -62,7 +62,7 @@ export function buildWidgetSensors(
 }
 
 /**
- * ウィジェットでセンサーを選んでいないときに出すセンサー（#560）。
+ * Apple Watch で選んでいないときに出す既定のセンサー（#560）。
  *
  * **デバイスID 1（`PRIMARY_SENSOR_DEVICE_ID`）に固定しないこと。** ID 1 のセンサーが止まって
  * 非表示にされていると、ダッシュボードはそのIDを取得しないため、ウィジェットの室温が「—」のままになる

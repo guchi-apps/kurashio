@@ -10,7 +10,7 @@ struct ControlEntry: TimelineEntry {
 }
 
 /// 電気の操作・エアコンの操作の2つのウィジェットが共有するプロバイダ。
-/// `KurashioTimelineProvider` と同じく、ネットワークには出ず、App Group の値を読むだけ
+/// ネットワークには出ず、App Group の値を読むだけ
 struct ControlTimelineProvider: TimelineProvider {
     func placeholder(in context: Context) -> ControlEntry {
         ControlEntry(date: Date(), snapshot: Self.previewSnapshot, pressResult: nil)
@@ -38,8 +38,6 @@ struct ControlTimelineProvider: TimelineProvider {
 
     private static var previewSnapshot: SharedWidgetSnapshot.Snapshot {
         SharedWidgetSnapshot.Snapshot(
-            roomTemperature: nil,
-            roomHumidity: nil,
             defaultSensorId: nil,
             sensors: nil,
             garbageLabel: nil,

@@ -45,7 +45,7 @@ struct EnergyTimelineProvider: TimelineProvider {
 
     private var preview: SharedWidgetSnapshot.Snapshot {
         SharedWidgetSnapshot.Snapshot(
-            roomTemperature: nil, roomHumidity: nil, defaultSensorId: nil, sensors: nil,
+            defaultSensorId: nil, sensors: nil,
             garbageLabel: nil, garbageDaysUntil: nil,
             todayKwh: 9.4, todayCostYen: 312, yesterdayKwh: 8.6, monthKwh: 142, energyDate: nil,
             remoteButtons: nil

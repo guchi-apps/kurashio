@@ -1194,8 +1194,6 @@ export function MyRoomDashboard() {
   );
   const widgetSnapshot: WidgetSnapshot = useMemo(
     () => ({
-      roomTemperature: defaultWidgetSensor?.temperature ?? null,
-      roomHumidity: defaultWidgetSensor?.humidity ?? null,
       defaultSensorId: defaultWidgetSensor?.id ?? null,
       sensors: widgetSensors,
       staleAfterMinutes: staleThresholdMinutes,

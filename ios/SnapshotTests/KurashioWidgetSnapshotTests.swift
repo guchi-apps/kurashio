@@ -25,8 +25,6 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
 
     private static func snapshot(now: Date) -> SharedWidgetSnapshot.Snapshot {
         SharedWidgetSnapshot.Snapshot(
-            roomTemperature: 24.6,
-            roomHumidity: 58,
             defaultSensorId: 1,
             sensors: sensors,
             garbageLabel: "燃えるごみ",
