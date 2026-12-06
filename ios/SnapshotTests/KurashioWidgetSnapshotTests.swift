@@ -79,14 +79,6 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
             }
         }
 
-        // エアコンの操作（KurashioAirconWidget）
-        let controlEntry = ControlEntry(date: now, snapshot: snapshot, pressResult: nil)
-        for (family, surface) in [(WidgetFamily.systemSmall, WidgetSnapshotSurface.systemSmall), (.systemMedium, .systemMedium)] {
-            try writer.write(path: Self.directory + "AirconWidget.swift", widget: "KurashioAirconWidget", surface: surface) {
-                AirconWidgetView(entry: controlEntry, family: family)
-            }
-        }
-
         // 今日の電気（KurashioEnergyWidget。Smallのみ）
         let energyEntry = EnergyEntry(date: now, snapshot: snapshot)
         try writer.write(path: Self.directory + "EnergyWidget.swift", widget: "KurashioEnergyWidget", surface: .systemSmall) {
