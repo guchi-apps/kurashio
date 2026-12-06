@@ -116,9 +116,9 @@ final class WebViewModel: NSObject, ObservableObject {
     /// ウィジェットの表示データ（`SharedWidgetSnapshot`）が変わった直後に呼ぶ。
     /// Widgetは自発的に再読み込みしない設計（`KurashioTimelineProvider`の`.never`ポリシー）のため、
     /// 変化のたびにこちらから明示的に再評価を促す。
-    /// ウィジェットは複数ある（`KurashioWidget`・`GarbageWidget`・#647）ので kind は指定せず全部を再読み込みする
+    /// ウィジェットは複数ある（`KurashioWidget`・`KurashioEnergyWidget`など）ので kind は指定せず全部を再読み込みする
     private func reloadWidgetTimelines() {
-        // 室温の「KurashioWidget」・電気の「KurashioEnergyWidget」・ごみの日の「KurashioGarbageWidget」を再評価する（#648・#647）
+        // 室温の「KurashioWidget」・電気の「KurashioEnergyWidget」を再評価する（#648）
         WidgetCenter.shared.reloadAllTimelines()
     }
 
