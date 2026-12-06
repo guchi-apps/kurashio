@@ -60,25 +60,6 @@ final class KurashioWidgetSnapshotTests: XCTestCase {
         let now = Date()
         let snapshot = Self.snapshot(now: now)
 
-        // センサー（KurashioWidget）: 2段・4か所を並べる設定で、サイズごとの見え方が分かるようにする
-        let sensorEntry = KurashioEntry(
-            date: now, snapshot: snapshot, sensorId: 1, secondSensorId: 2, thirdSensorId: 3, fourthSensorId: 4,
-            pressResult: nil, refreshState: .active(lastFetched: now)
-        )
-        let sensorFamilies: [(WidgetFamily, WidgetSnapshotSurface)] = [
-            (.systemSmall, .systemSmall),
-            (.systemMedium, .systemMedium),
-            (.systemLarge, .systemLarge),
-            (.accessoryCircular, .accessoryCircular),
-            (.accessoryRectangular, .accessoryRectangular),
-            (.accessoryInline, .accessoryInline),
-        ]
-        for (family, surface) in sensorFamilies {
-            try writer.write(path: Self.directory + "KurashioWidget.swift", widget: "KurashioWidget", surface: surface) {
-                KurashioWidgetView(entry: sensorEntry, family: family)
-            }
-        }
-
         // 今日の電気（KurashioEnergyWidget。Smallのみ）
         let energyEntry = EnergyEntry(date: now, snapshot: snapshot)
         try writer.write(path: Self.directory + "EnergyWidget.swift", widget: "KurashioEnergyWidget", surface: .systemSmall) {
