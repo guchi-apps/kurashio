@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.2.4",
+    date: "2026-12-06",
+    changes: [
+      "iOSアプリのホーム画面・ロック画面のセンサーウィジェットを廃止しました。",
+    ],
+  },
+  {
     version: "5.2.3",
     date: "2026-12-06",
     changes: [
