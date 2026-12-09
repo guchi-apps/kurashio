@@ -31,7 +31,7 @@ on:
 
 jobs:
   ci-fix:
-    uses: guchi-apps/issue-deck/.github/workflows/reusable-claude-ci-fix.yml@workflows/v58
+    uses: guchi-apps/issue-deck/.github/workflows/reusable-claude-ci-fix.yml@workflows/v59
     with:
       runtime-setup: minimal
       package-manager: npm
@@ -41,7 +41,7 @@ jobs:
       issue-number: ${{ inputs.issue_number }}
       # 上の uses: と同じタグを指定する。片方だけ上げると新しいワークフローで
       # 古いプロンプトが使われる。
-      prompts-ref: workflows/v58
+      prompts-ref: workflows/v59
     secrets: inherit
     permissions:
       contents: write
