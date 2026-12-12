@@ -1,4 +1,4 @@
-from fastapi import BackgroundTasks, Header, FastAPI, Depends, File, HTTPException, Query, Request, UploadFile
+from fastapi import BackgroundTasks, Header, FastAPI, Depends, File, HTTPException, Query, Request, Response, UploadFile
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse
 import asyncio
@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import datetime
 import random
 from dotenv import load_dotenv
-from . import database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
+from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
 from . import access
 from .auth import get_current_user
 from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_kepco_write_token, require_internal_token
@@ -1086,6 +1086,48 @@ def get_device_sensors(
         "staleThresholdMinutes": sensor_monitor.stale_threshold_minutes(),
         "sensors": sensors,
     }
+
+
+# AIDE の汎用の読み取り道具が中継する目録と取得（#920）。読み取り専用で、`/api/internal/*` と同じ
+# 読み取り用トークンでだけ通る。契約は guchi-apps/aide の `docs/app-data-contract.md`。
+@app.get("/api/aide-data/catalog", dependencies=[Depends(require_internal_token)])
+def get_aide_data_catalog(response: Response):
+    response.headers["Cache-Control"] = "no-store"
+    return aide_data.CATALOG
+
+
+async def _read_json_body(request: Request) -> Any:
+    """壊れた本文を FastAPI 既定の 422 にせず、契約どおり 400 へ倒すために自分で読む。"""
+    try:
+        return await request.json()
+    except ValueError:
+        return None
+
+
+@app.post("/api/aide-data/query", dependencies=[Depends(require_internal_token)])
+def post_aide_data_query(
+    response: Response,
+    body: Any = Depends(_read_json_body),
+    db: Session = Depends(database.get_db),
+):
+    response.headers["Cache-Control"] = "no-store"
+    offsets: Dict[int, float] = {}
+
+    def normalize_pressure(device_id: int, value: Any) -> Optional[float]:
+        if device_id not in offsets:
+            offsets[device_id] = _get_pressure_offset(device_id, db)
+        return _normalize_pressure_hpa(value, offsets[device_id])
+
+    try:
+        return aide_data.run_query(
+            body,
+            db,
+            get_now_jst(),
+            normalize_pressure=normalize_pressure,
+            load_light=lambda device, start, end: _load_light_segments(device, start, end, db),
+        )
+    except aide_data.QueryError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message) from exc
 
 
 @app.get("/api/internal/room-state")
@@ -3118,6 +3160,82 @@ def _light_history_events(
     return [(row.recorded_at, row.power) for row in rows]
 
 
+def _build_light_segments(
+    device: int,
+    source: Dict[str, Any],
+    settings: Dict[str, Any],
+    start_time: datetime.datetime,
+    end_time: datetime.datetime,
+    db: Session,
+) -> tuple:
+    """紐付けた方法で点灯区間を組み立て、`(source_payload, segments, daylight_flags)` を返す。
+
+    判定できないときは `segments` が None（未知の方法なら `source_payload` も None）。
+    画面の履歴（`/api/light-history`）と AIDE 向けの取得（#920）が同じものを使う。
+    """
+    kind = source.get("kind")
+    if kind == ui_settings.LIGHT_SOURCE_ILLUMINANCE:
+        thresholds = settings.get(ui_settings.SETTING_LIGHT_THRESHOLDS) or {}
+        try:
+            threshold = float(thresholds.get(str(device)) or 0)
+        except (TypeError, ValueError):
+            threshold = 0.0
+        # しきい値を設定していなければ判定そのものができない。画面はそのまま案内を出す
+        if threshold <= 0:
+            return {"kind": kind, "name": "", "threshold": None}, None, False
+        segments = light_history.segments_from_illuminance(
+            _light_history_records(device, start_time, end_time, db),
+            threshold,
+            start_time,
+            end_time,
+        )
+        source_payload = {"kind": kind, "name": "", "threshold": threshold}
+        daylight_flags = True
+    elif kind == ui_settings.LIGHT_SOURCE_REMO:
+        appliance_key = str(source.get("appliance_key") or "")
+        name = next(
+            (
+                candidate["name"]
+                for candidate in remote.light_appliance_candidates(db)
+                if candidate["key"] == appliance_key
+            ),
+            "",
+        )
+        rows = _light_history_events(appliance_key, start_time, end_time, db)
+        # 窓の手前で最後に記録された状態が「窓の先頭ですでに点いていたか」を決める
+        initial_status = next(
+            (power for at, power in reversed(rows) if at < start_time), None
+        )
+        segments = light_history.segments_from_events(
+            [(at, power) for at, power in rows if start_time <= at <= end_time],
+            start_time,
+            end_time,
+            initial_status,
+        )
+        source_payload = {"kind": kind, "name": name, "threshold": None}
+        daylight_flags = False
+    else:
+        return None, None, False
+
+    return source_payload, segments, daylight_flags
+
+
+def _load_light_segments(
+    device: int,
+    start_time: datetime.datetime,
+    end_time: datetime.datetime,
+    db: Session,
+) -> List[Dict[str, Any]]:
+    settings = ui_settings.get_settings(db)
+    source = (settings.get(ui_settings.SETTING_LIGHT_SOURCES) or {}).get(str(device))
+    if not isinstance(source, dict):
+        return []
+    _, segments, daylight_flags = _build_light_segments(
+        device, source, settings, start_time, end_time, db
+    )
+    return [light_history.segment_payload(s, daylight_flags) for s in segments or []]
+
+
 @app.get("/api/light-history")
 def get_light_history(
     device: int = 1,
@@ -3152,49 +3270,11 @@ def get_light_history(
     if not isinstance(source, dict):
         return empty
 
-    kind = source.get("kind")
-    if kind == ui_settings.LIGHT_SOURCE_ILLUMINANCE:
-        thresholds = settings.get(ui_settings.SETTING_LIGHT_THRESHOLDS) or {}
-        try:
-            threshold = float(thresholds.get(str(device)) or 0)
-        except (TypeError, ValueError):
-            threshold = 0.0
-        # しきい値を設定していなければ判定そのものができない。画面はそのまま案内を出す
-        if threshold <= 0:
-            empty["source"] = {"kind": kind, "name": "", "threshold": None}
-            return empty
-        segments = light_history.segments_from_illuminance(
-            _light_history_records(device, start_time, end_time, db),
-            threshold,
-            start_time,
-            end_time,
-        )
-        source_payload = {"kind": kind, "name": "", "threshold": threshold}
-        daylight_flags = True
-    elif kind == ui_settings.LIGHT_SOURCE_REMO:
-        appliance_key = str(source.get("appliance_key") or "")
-        name = next(
-            (
-                candidate["name"]
-                for candidate in remote.light_appliance_candidates(db)
-                if candidate["key"] == appliance_key
-            ),
-            "",
-        )
-        rows = _light_history_events(appliance_key, start_time, end_time, db)
-        # 窓の手前で最後に記録された状態が「窓の先頭ですでに点いていたか」を決める
-        initial_status = next(
-            (power for at, power in reversed(rows) if at < start_time), None
-        )
-        segments = light_history.segments_from_events(
-            [(at, power) for at, power in rows if start_time <= at <= end_time],
-            start_time,
-            end_time,
-            initial_status,
-        )
-        source_payload = {"kind": kind, "name": name, "threshold": None}
-        daylight_flags = False
-    else:
+    source_payload, segments, daylight_flags = _build_light_segments(
+        device, source, settings, start_time, end_time, db
+    )
+    if segments is None:
+        empty["source"] = source_payload
         return empty
 
     return {

@@ -879,6 +879,22 @@ curl -s -X POST -H "Authorization: Bearer <操作用トークン>" -H "Content-T
 - 状態の取得（GET）も**操作用トークン**です。読み取りですが白くまくんのクラウドを叩く経路のため、
   読み取り用の `INTERNAL_API_KEY` では通しません
 
+### AIDE向けの目録と取得（#920）
+
+`GET /api/aide-data/catalog` と `POST /api/aide-data/query` は、AIDE の汎用の読み取り道具
+（`list_data_sources`・`query_data`）が中継する読み取り専用の口です。契約は guchi-apps/aide の
+`docs/app-data-contract.md`、認証は上の内部APIと同じ読み取り用トークンです。
+
+| 情報名 | 内容 | 期間の省略時／上限 |
+|---|---|---|
+| `sensor_history` | 部屋のセンサーの日ごと・1時間ごとの集計 | 30日（1時間ごとは2日）／366日 |
+| `aircon_history` | エアコンの運転と室温の日ごと・1時間ごとの集計 | 同上 |
+| `daily_energy` | 機器ごとの日別の電力使用量と電気代の目安 | 30日／366日 |
+| `light_history` | 照明が点いていた時間帯（`/devices` で記録を設定した部屋） | 7日／31日 |
+
+現在値・機器の操作・請求・時間別電力は AIDE の専用の道具で扱い、ここには出しません。AIDE 側の接続は
+環境変数 `AIDE_DATA_APPS` への `kurashio|<起点URL>|MYROOM_INTERNAL_API_KEY` の1行です。
+
 ## 設定ファイル
 
 | ファイル | 用途 | 備考 |

@@ -638,10 +638,13 @@ def get_breakdown(
         unit_price,
         history_days=history_days,
         kepco_daily=kepco_daily,
-        source_names=_names_for_canonical(
-            get_source_names(db), energy_links.get_document(db)
-        ),
+        source_names=canonical_source_names(db),
     )
+
+
+def canonical_source_names(db: Optional[Session] = None) -> Dict[str, str]:
+    """画面から付けた別名を、正規の取得元のキーで引けるようにしたもの。"""
+    return _names_for_canonical(get_source_names(db), energy_links.get_document(db))
 
 
 def _names_for_canonical(
