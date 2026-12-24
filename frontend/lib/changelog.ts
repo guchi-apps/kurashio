@@ -34,6 +34,15 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.3.1",
+    date: "2026-12-24",
+    changes: [
+      "画面の補足文や区切り記号を減らし、言葉づかいをすっきり整理しました。",
+      "カードやシートの装飾を統一し、見た目をそろえました。",
+      "補足説明は必要なときだけ開いて読める形になりました。",
+    ],
+  },
+  {
     version: "5.2.4",
     date: "2026-12-06",
     changes: [
