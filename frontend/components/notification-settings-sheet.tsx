@@ -504,7 +504,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
               {info && <p className="text-sm text-muted-foreground">{info}</p>}
 
               <section className="space-y-3 border-b pb-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] font-bold text-muted-foreground">
                   プッシュ通知
                 </p>
 
@@ -604,7 +604,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
               </section>
 
               <section className="space-y-4 border-b pb-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] font-bold text-muted-foreground">
                   ゴミの日を通知する
                 </p>
 

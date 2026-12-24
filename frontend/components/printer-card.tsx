@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronRight, Printer } from "lucide-react";
+import { ChevronRight, Play, Printer } from "lucide-react";
 import { acknowledgeBambuPrinter } from "@/lib/api";
 import { LevelBar, SpoolSwatch } from "@/components/filament-parts";
 import {
@@ -71,12 +71,11 @@ function StatusPill({ pill }: { pill: BambuStatusPill }) {
         TONE_CLASSES[pill.tone]
       )}
     >
-      <span
-        className={cn(
-          "size-[7px] rounded-full bg-current",
-          pill.live && "motion-safe:animate-pulse"
-        )}
-      />
+      {pill.live ? (
+        <Play className="size-3 shrink-0 fill-current" aria-hidden />
+      ) : (
+        <span className="size-[7px] rounded-full bg-current" />
+      )}
       {pill.label}
     </span>
   );

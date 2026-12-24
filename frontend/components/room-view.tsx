@@ -349,6 +349,7 @@ export function RoomView() {
             {layers.temperature ? (
               <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-card/80 px-2.5 py-1 text-[10.5px] tabular-nums text-muted-foreground backdrop-blur-sm">
                 <span>{ROOM_TEMPERATURE_RAMP_MIN}</span>
+                {/* 3Dの色と温度の対応を読む凡例なので、グラデーションのまま残す（#927） */}
                 <span
                   className="h-1.5 w-[86px] rounded-full"
                   style={{
