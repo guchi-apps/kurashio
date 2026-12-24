@@ -235,7 +235,7 @@ export function PowerDailyChart({
             />
           </div>
         </div>
-        {/* 続きがある側の端を薄くぼかす */}
+        {/* 続きがある側の端を薄くぼかす。装飾ではなく横に続きがある合図なので、グラデーションのまま残す（#927） */}
         <div
           className={`pointer-events-none absolute left-0 top-0 w-[18px] bg-linear-to-r from-card to-transparent transition-opacity motion-reduce:transition-none ${
             atStart ? "opacity-0" : "opacity-100"

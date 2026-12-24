@@ -168,6 +168,9 @@ interface EnvironmentChartProps {
  * 何日ぶんも乗る）。日中を割合の決め打ちで塗ると、実際の時間帯とは無関係な場所が光る。
  * 印を付ける相手は時間軸ではなく**区間そのもの**で、どの区間が日中に収まるかはバックエンドが
  * `daylight` として返している。
+ *
+ * `repeating-linear-gradient` だが色の移り変わりではなく境目のある縞模様で、色以外でも
+ * 区間を見分けられるように残している（#927）。
  */
 const DAYLIGHT_FILL =
   "repeating-linear-gradient(45deg, var(--remote-color) 0 3px," +
