@@ -201,7 +201,9 @@ function LightBand({
       style={{ paddingLeft: PLOT_INSET.left, paddingRight: PLOT_INSET.right }}
     >
       {label ? (
-        <p className="mb-1 text-[10.5px] text-muted-foreground">照明（{label}）</p>
+        <p className="mb-1 text-[10.5px] text-muted-foreground">
+          照明<span className="ml-3">{label}</span>
+        </p>
       ) : null}
       <div className="relative h-3.5 overflow-hidden rounded-[7px] bg-muted">
         {pieces.map((piece) => (

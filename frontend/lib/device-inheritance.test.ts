@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyDeviceInheritance,
+  buildChainDeviceLabels,
   buildLocationNames,
   expandDeviceIdsForHistory,
   filterToLocationActiveDeviceIds,
@@ -85,5 +86,24 @@ describe("device-inheritance", () => {
       { type: "outdoor" },
     ]);
     expect(filterToLocationActiveDeviceIds([1, 2], devices)).toEqual([2]);
+  });
+});
+
+describe("buildChainDeviceLabels", () => {
+  it("名前が違えばそのまま出す", () => {
+    expect(buildChainDeviceLabels([1, 2], devices)).toEqual({ 1: "旧リビング", 2: "新リビング" });
+  });
+
+  it("同じ名前のセンサーだけ番号を添える", () => {
+    const sameName: DeviceInfo[] = [
+      { id: 1, name: "リビング", inherits_from: null },
+      { id: 2, name: "リビング", inherits_from: 1 },
+      { id: 3, name: "書斎", inherits_from: 2 },
+    ];
+    expect(buildChainDeviceLabels([1, 2, 3], sameName)).toEqual({
+      1: "リビング #1",
+      2: "リビング #2",
+      3: "書斎",
+    });
   });
 });
