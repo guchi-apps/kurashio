@@ -30,7 +30,7 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
         if (!cancelled) setLinks(next);
       })
       .catch(() => {
-        if (!cancelled) setError("取得元の状況を読み込めませんでした");
+        if (!cancelled) setError("機器の状況を読み込めませんでした");
       });
     return () => {
       cancelled = true;
@@ -59,8 +59,8 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
       <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] bg-card shadow-lg sm:max-h-[85vh] sm:rounded-[20px]">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
-            <h2 className="truncate text-lg font-bold">取得元の関連付け</h2>
-            <p className="text-sm text-muted-foreground">改名で分かれた履歴を同じ機器として結びます</p>
+            <h2 className="truncate text-lg font-bold">機器の履歴をまとめる</h2>
+            <p className="text-sm text-muted-foreground">名前を変えて分かれた履歴を、1台にまとめます</p>
           </div>
           <button
             type="button"
@@ -82,10 +82,10 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
 
           {links && (
             <section className="flex flex-col gap-2">
-              <h3 className="text-[13px] font-bold">結べそうな取得元</h3>
+              <h3 className="text-[13px] font-bold">同じ機器かもしれない組</h3>
               {links.candidates.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  結べそうな組はありません。新しい名前の取得元は、機器IDが一致すると自動で結ばれます
+                  まとめる候補はありません。名前を変えても、機器IDが同じなら自動でまとまります
                 </p>
               ) : (
                 links.candidates.map((candidate) => {
@@ -99,7 +99,7 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
                       <p>{describeLinkCandidate(candidate)}。同じ機器か確認してください。</p>
                       {open && (
                         <p className="font-bold">
-                          結ぶと「{candidate.label}」の履歴が「{candidate.canonical_label}」に合流します。
+                          まとめると「{candidate.label}」の履歴が「{candidate.canonical_label}」に入ります。
                           履歴は消えず、あとで解除できます。
                         </p>
                       )}
@@ -114,7 +114,7 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
                           }
                           className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
                         >
-                          {open ? "同じ機器として結ぶ" : `「${candidate.canonical_label}」に関連付ける…`}
+                          {open ? "同じ機器としてまとめる" : `「${candidate.canonical_label}」にまとめる…`}
                         </button>
                         {open && (
                           <button
@@ -135,7 +135,7 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
 
           {links && linked.length > 0 && (
             <section className="flex flex-col gap-2">
-              <h3 className="text-[13px] font-bold">関連付け済み</h3>
+              <h3 className="text-[13px] font-bold">まとめ済み</h3>
               <ul className="flex flex-col rounded-xl border px-3">
                 {linked.map((item) => (
                   <li
@@ -146,9 +146,10 @@ export function EnergyLinkSheet({ onClose, onChanged }: EnergyLinkSheetProps) {
                       <span className="block truncate font-bold">
                         {item.label} → {item.canonical.replace(/^tapo:/, "")}
                       </span>
-                      <span className="block text-xs text-muted-foreground tabular-nums">
-                        {item.first_date}〜{item.last_date}・{item.kwh_total.toFixed(1)} kWh
-                        {item.device_id_known ? "・機器IDで確認済み" : ""}
+                      <span className="flex flex-wrap gap-x-3 text-xs text-muted-foreground tabular-nums">
+                        <span>{item.first_date}〜{item.last_date}</span>
+                        <span>{item.kwh_total.toFixed(1)} kWh</span>
+                        {item.device_id_known ? <span>機器IDで確認済み</span> : null}
                       </span>
                     </span>
                     <button

@@ -1222,8 +1222,7 @@ export function EnvironmentChart({
               <span className="text-xs font-normal">最高</span>
               {formatMetricValue(row.maxValue, chartMetric)}
               {unit}
-              {" / "}
-              <span className="text-xs font-normal">最低</span>
+              <span className="ml-2 text-xs font-normal">最低</span>
               {formatMetricValue(row.minValue, chartMetric)}
               {unit}
             </>
@@ -1333,7 +1332,7 @@ export function EnvironmentChart({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
               <p>データがありません</p>
-              <p className="text-[10px] opacity-70">バックエンドが起動しているか確認してください</p>
+              <p className="text-[10px] opacity-70">サーバーに接続できているか確認してください</p>
             </div>
           )
         ) : !chartPlotData.length || !hasPlottedLines ? (
@@ -1562,9 +1561,6 @@ export function EnvironmentChart({
             ))}
           </div>
         )}
-        <p className="mt-2 text-center text-[10px] text-muted-foreground">
-          左右にドラッグして表示期間を変更
-        </p>
       </div>
 
       {pinMetricTabsOnMobile && !hideMetricTabs && (

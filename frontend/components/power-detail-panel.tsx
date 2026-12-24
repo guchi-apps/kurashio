@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
@@ -84,15 +85,15 @@ interface PowerDetailPanelProps {
  */
 function KepcoOtherNote({ daily = false }: { daily?: boolean }) {
   return (
-    <p className="text-[11px] leading-relaxed text-muted-foreground">
+    <HelpDisclosure label={`「${KEPCO_OTHER_LABEL}」とは`}>
       <span
         className="mr-1 inline-block size-2 rounded-[2px] align-middle"
         style={{ backgroundColor: KEPCO_OTHER_COLOR }}
         aria-hidden
       />
-      {KEPCO_OTHER_LABEL} = KEPCO実測（家全体）− エアコン・スマートプラグ実測
-      {daily && "。CSVを取り込んでいない日は機器の実測だけで、「その他」は積まれません"}
-    </p>
+      家全体の使用量（KEPCOの記録）から、エアコンとスマートプラグの分を引いた残りです。
+      {daily && "CSVを取り込んでいない日には出ません。"}
+    </HelpDisclosure>
   );
 }
 
@@ -299,10 +300,10 @@ export function PowerDetailPanel({
   const hasAircon = sources.some((row) => row.source === "aircon");
   const subtitle = [
     hasAircon ? "エアコン" : null,
-    plugCount > 0 ? `Tapo スマートプラグ ${plugCount} 台` : null,
+    plugCount > 0 ? `スマートプラグ${plugCount}台` : null,
   ]
     .filter(Boolean)
-    .join(" ・ ");
+    .join("と");
 
   const handleSave = async () => {
     const price = Number(priceInput);
@@ -363,13 +364,13 @@ export function PowerDetailPanel({
                 <h2 className="truncate text-lg font-bold">消費電力</h2>
               )}
               <p className="text-xs text-muted-foreground">
-                {selectedSource ? "使用量の推移" : subtitle || "取得元なし"}
+                {selectedSource ? "使用量の推移" : subtitle || "機器なし"}
               </p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-0.5">
             {/*
-              取得元の名前の設定（#335）。消費電力カードはカード全体が詳細を開くボタンで、
+              機器の名前の設定（#335）。消費電力カードはカード全体が詳細を開くボタンで、
               見出しの中にボタンを置けないため、入口はこのヘッダー1か所に持つ。
               機器を1つ選んだあと（推移の画面）は、その場の設定ではないので出さない。
             */}
@@ -391,15 +392,15 @@ export function PowerDetailPanel({
                 type="button"
                 onClick={() => setLinkSheetOpen(true)}
                 className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-                aria-label="取得元の関連付け"
-                title="取得元の関連付け"
+                aria-label="機器の履歴をまとめる"
+                title="機器の履歴をまとめる"
               >
                 <Link2 className="size-[18px]" strokeWidth={1.75} />
               </button>
             )}
             {!selectedSource && plugCount > 0 && (
               <SettingsIconButton
-                label="取得元の名前"
+                label="機器の名前"
                 onClick={() => setNameSheetOpen(true)}
               />
             )}
@@ -757,7 +758,7 @@ export function PowerDetailPanel({
                   disabled={saving}
                   className="ml-auto rounded-full bg-primary px-4 py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
                 >
-                  {saving ? "保存中..." : "保存"}
+                  {saving ? "保存中..." : "単価を保存"}
                 </button>
               </div>
               {error && <p className="text-xs text-destructive">{error}</p>}

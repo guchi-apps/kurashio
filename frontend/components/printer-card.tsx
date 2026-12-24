@@ -367,7 +367,8 @@ function LastKnown({
   return (
     <div className="mt-3 rounded-[14px] bg-muted px-3 py-2.5 text-[12.5px] leading-relaxed text-muted-foreground">
       <span className="mb-0.5 block text-[11px] tracking-wide">
-        最後に確認した状態{at ? `・${at}` : ""}
+        最後に確認した状態
+        {at ? <span className="ml-2">{at}</span> : null}
       </span>
       <b className="font-bold text-foreground">{describeLastKnown(snapshot)}</b>
     </div>
@@ -486,7 +487,7 @@ export function PrinterCard({
         <div className="opacity-90">
           <PrinterMessage>
             {Math.max(1, Math.round(printer.staleThresholdSeconds / 60))}
-            分以上、プリンターの状態が届いていません。サブPCの収集が止まっている可能性があります。
+            分以上、プリンターの状態が届いていません。収集用PCが止まっている可能性があります。
           </PrinterMessage>
           <LastKnown
             snapshot={view.lastKnown}
@@ -497,7 +498,7 @@ export function PrinterCard({
 
       {!loading && !error && printer && view?.kind === "no_data" && (
         <PrinterMessage>
-          3Dプリンターの状態がまだ届いていません（サブPCの収集を起動すると、ここに出ます）
+          3Dプリンターの状態がまだ届いていません（収集用PCを起動すると、ここに出ます）
         </PrinterMessage>
       )}
 

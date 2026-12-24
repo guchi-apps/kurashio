@@ -124,7 +124,8 @@ describe("TapoCandidatesView（#692）", () => {
     expect(html).toContain("電力データ受信済み");
     expect(html).toContain("未受信");
     expect(html).toContain("計測なし");
-    expect(html).toContain("最終更新 10:42 · 3台");
+    expect(html).toContain("最終更新 10:42");
+    expect(html).toContain("3台");
   });
 
   it("更新を待っている間はボタンを押せず、前回の時刻を残す", () => {
@@ -137,7 +138,7 @@ describe("TapoCandidatesView（#692）", () => {
   it("期限切れなら確認先を示し、再試行できる", () => {
     const html = view({ candidates: { ...candidates, timed_out: true } });
     expect(html).toContain("候補の更新が完了しませんでした");
-    expect(html).toContain("サブPCのTapo収集");
+    expect(html).toContain("収集用PCのTapoの取得");
     expect(html).toContain("候補を更新");
     expect(html).not.toContain('disabled=""');
   });

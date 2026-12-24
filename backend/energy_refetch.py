@@ -241,7 +241,7 @@ def mark_done(
     取得中に新しい依頼が入っていた場合、古い依頼の完了で新しい依頼を済みにしない。
     """
     if kind not in KINDS:
-        raise RefetchError(f"不明な取得元です: {kind}")
+        raise RefetchError(f"不明な機器です: {kind}")
     with _lock:
         state = _load(db)
         if state.get("requested_at") != requested_at:

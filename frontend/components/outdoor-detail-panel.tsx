@@ -180,19 +180,16 @@ export function OutdoorDetailPanel({
             <h2 className="truncate text-lg font-bold">
               {formatOutdoorApiLabel(displayName)}
             </h2>
-            <p className="flex items-center gap-1 text-xs text-muted-foreground">
-              {weatherLabel ? (
-                <>
-                  <WeatherIcon
-                    icon={weatherIconKey}
-                    className="size-3.5 shrink-0"
-                    strokeWidth={1.75}
-                  />
-                  {weatherLabel} ・
-                </>
-              ) : null}
-              Open-Meteo API
-            </p>
+            {weatherLabel ? (
+              <p className="flex items-center gap-1 text-xs text-muted-foreground">
+                <WeatherIcon
+                  icon={weatherIconKey}
+                  className="size-3.5 shrink-0"
+                  strokeWidth={1.75}
+                />
+                {weatherLabel}
+              </p>
+            ) : null}
           </div>
           <button
             type="button"
@@ -251,6 +248,17 @@ export function OutdoorDetailPanel({
               pinMetricTabsOnMobile={false}
             />
           </div>
+          <p className="px-5 pb-4 text-center text-[11px] text-muted-foreground">
+            天気データ{" "}
+            <a
+              href="https://open-meteo.com/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline"
+            >
+              Open-Meteo
+            </a>
+          </p>
         </div>
       </div>
     </div>

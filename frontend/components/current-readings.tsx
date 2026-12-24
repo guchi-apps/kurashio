@@ -50,8 +50,9 @@ export function CurrentReadings({
 
   return (
     <section className="px-5 pt-4">
-      <p className="mb-2 px-0.5 text-[11px] tracking-wider text-muted-foreground">
-        いまの値{measuredLabel ? ` ・ ${measuredLabel} 時点` : ""}
+      <p className="mb-2 flex justify-between gap-3 px-0.5 text-[11px] tracking-wider text-muted-foreground">
+        <span>いまの値</span>
+        {measuredLabel ? <span>{measuredLabel} 時点</span> : null}
       </p>
       <div className="grid grid-cols-3 gap-2">
         {readings.map((reading) => {

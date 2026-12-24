@@ -77,13 +77,13 @@ describe("formatLightStatusDetail", () => {
   it("いまの照度としきい値を並べる", () => {
     expect(
       formatLightStatusDetail({ status: "on", illuminance: 312, threshold: 80 })
-    ).toBe("照度 312 lx ・ しきい値 80 lx");
+    ).toBe("照度 312 lx（しきい値 80 lx）");
   });
 
   it("100lx未満の照度は小数1桁まで出す（「いまの値」と同じ丸め方）", () => {
     expect(
       formatLightStatusDetail({ status: "off", illuminance: 12.4, threshold: 80 })
-    ).toBe("照度 12.4 lx ・ しきい値 80 lx");
+    ).toBe("照度 12.4 lx（しきい値 80 lx）");
   });
 
   it("しきい値は入力どおりに出す（整数を 80.0 にしない）", () => {

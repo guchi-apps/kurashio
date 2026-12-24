@@ -97,11 +97,11 @@ export function formatLightThresholdNote(result: LightStatusResult): string {
 
 /**
  * カードのバッジに添える説明。カードは温度・湿度しか出さないため、ここでは照度も併記する。
- * 「照度 312 lx ・ しきい値 80 lx」
+ * 「照度 312 lx（しきい値 80 lx）」
  */
 export function formatLightStatusDetail(result: LightStatusResult): string {
   const unit = METRIC_UNIT_SUFFIX.illuminance;
   const now = formatMetricNumber("illuminance", result.illuminance);
   const threshold = formatLightThreshold(result.threshold);
-  return `照度 ${now} ${unit} ・ しきい値 ${threshold} ${unit}`;
+  return `照度 ${now} ${unit}（しきい値 ${threshold} ${unit}）`;
 }

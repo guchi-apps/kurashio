@@ -44,7 +44,7 @@ describe("LightStatusBadge", () => {
 
   it("判定の根拠を title に持たせる（カードには数値を出さない）", () => {
     const html = render(<LightStatusBadge result={statusFor(312, 80)} />);
-    expect(html).toContain('title="照度 312 lx ・ しきい値 80 lx"');
+    expect(html).toContain('title="照度 312 lx（しきい値 80 lx）"');
     // カードの主役は温度・湿度なので、照度の数値そのものは本文に出さない
     expect(html).not.toContain(">312<");
   });

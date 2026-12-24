@@ -134,7 +134,7 @@ collectors/.venv-tapo/bin/python collectors/tapo_to_myroom.py --days 31
 **新しい名前を旧名の別名として自動で結ぶ**。保存済みの行は書き換えず、集計のときだけ1台に寄せる
 （切り戻しは `energy_links` を消すだけ）。**IP・名前だけでは同じ機器と決めない。**
 
-- 機器IDを送る前に旧名・新名へ分かれた履歴は自動では結ばない。消費電力の詳細 →「取得元の関連付け」に
+- 機器IDを送る前に旧名・新名へ分かれた履歴は自動では結ばない。消費電力の詳細 →「機器の履歴をまとめる」に
   期間・量つきの候補が出るので、確認して結ぶ（解除もできる）
 - 収集とサーバーの更新順は問わない。サーバーが先なら旧収集は従来どおり名前だけで動き、収集が先なら
   サーバーが機器IDを受け取って対応表を作り始める
@@ -153,7 +153,7 @@ collectors/.venv-tapo/bin/python collectors/tapo_to_myroom.py --rediscover
 rm -f collectors/.tapo-hosts.json && systemctl --user start myroom-tapo-energy.service
 ```
 
-**画面の「候補を更新」（#692）。** 消費電力の詳細 →「取得元の名前」の「Tapoの候補」欄のボタンを押すと、
+**画面の「候補を更新」（#692）。** 消費電力の詳細 →「機器の名前」の「Tapoの候補」欄のボタンを押すと、
 バックエンドに更新依頼（`app_settings` の `tapo_candidates`）が立つ。収集は定期実行のたびに
 `GET /api/energy/tapo-candidates/request` で依頼を見て、あれば探索キャッシュを捨てて探し直し、
 見つかった機器（計測できない P100 なども含む）を `POST /api/energy/tapo-candidates` で送る。

@@ -47,7 +47,7 @@ export function describeWidgetRefresh(state: NativeDeviceTokenState | null): {
   }
   return {
     label: "有効",
-    detail: `${at ? `最後に取得: ${at}・` : ""}約15分ごと（iOSの都合で遅れることがあります）`,
+    detail: `${at ? `最後に取得: ${at}。` : ""}約15分ごとに取り直します（iOSの都合で遅れることがあります）`,
     tone: "ok",
     canReset: false,
   };

@@ -351,8 +351,8 @@ export function DeviceDetailPanel({
               <h2 className="truncate text-lg font-bold">{locationName}</h2>
               <p className="text-xs text-muted-foreground">
                 {view === "chart"
-                  ? `使用中: ${activeDeviceLabel} (ID: ${deviceId})`
-                  : "記録一覧・外れ値の削除"}
+                  ? `現在のセンサー: ${activeDeviceLabel}`
+                  : "記録の一覧と削除"}
               </p>
             </div>
           </div>
@@ -368,7 +368,7 @@ export function DeviceDetailPanel({
 
         {inheritanceChain.length > 1 && view === "chart" ? (
           <div className="shrink-0 border-b px-5 py-3">
-            <p className="mb-1.5 text-xs font-medium text-muted-foreground">デバイス履歴</p>
+            <p className="mb-1.5 text-xs font-medium text-muted-foreground">センサーの交換履歴</p>
             <div className="flex flex-wrap items-center gap-1 text-xs text-foreground">
               {inheritanceChain.map((chainDeviceId, index) => {
                 const label = getDeviceLabel(chainDeviceId, devices);
@@ -387,8 +387,8 @@ export function DeviceDetailPanel({
                           : "text-muted-foreground"
                       }
                     >
-                      {label} (ID: {chainDeviceId})
-                      {isActive ? " · 現在" : ""}
+                      {label}
+                      {isActive ? "（現在）" : ""}
                     </span>
                   </span>
                 );
@@ -537,7 +537,7 @@ export function DeviceDetailPanel({
                               : "bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                           }`}
                         >
-                          {label} (ID: {chainDeviceId})
+                          {label}
                         </button>
                       );
                     })}
@@ -570,7 +570,9 @@ export function DeviceDetailPanel({
                   </label>
                   <p className="text-xs text-muted-foreground">
                     {total > 0 ? `${records.length} / ${total} 件` : "0 件"}
-                    {selectedCount > 0 ? ` · ${selectedCount} 件選択` : ""}
+                    {selectedCount > 0 ? (
+                      <span className="ml-3">{selectedCount} 件選択</span>
+                    ) : null}
                   </p>
                 </div>
                 {canLoadMore && (

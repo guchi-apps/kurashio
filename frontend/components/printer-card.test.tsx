@@ -146,7 +146,7 @@ describe("PrinterCard", () => {
     );
     expect(html).toContain("オフライン");
     expect(html).toContain("プリンターに繋がっていません");
-    expect(html).toContain("最後に確認した状態・昨日 21:40");
+    expect(html).toContain("昨日 21:40");
     expect(html).toContain("cable-clip_v3　完了");
     // 温度・進捗バーは「いま」の値として出さない
     expect(html).not.toContain("ノズル");
@@ -166,7 +166,7 @@ describe("PrinterCard", () => {
     );
     expect(html).toContain("情報が古い");
     expect(html).toContain("3分以上、プリンターの状態が届いていません");
-    expect(html).toContain("最後に確認した状態・13:04");
+    expect(html).toContain(">13:04<");
     expect(html).toContain("cable-clip_v3　印刷中 62%");
     expect(html).not.toContain("ノズル");
     expect(html).not.toContain("progressbar");

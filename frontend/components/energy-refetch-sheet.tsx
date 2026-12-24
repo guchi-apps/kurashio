@@ -221,8 +221,8 @@ export function EnergyRefetchSheet({ today, onClose, onCompleted }: EnergyRefetc
 
           <p className="text-[11.5px] leading-relaxed text-muted-foreground">
             {pending
-              ? "依頼から最大90分待ちます。この画面を閉じても、サブPCは取得を続けます。"
-              : "サブPCが次の定期実行で取り直します。同じ日は上書きされるので、二重には数えません。取得できなかった日は、取れた分だけ反映されます。"}
+              ? "依頼から最大90分待ちます。この画面を閉じても、収集用PCは取得を続けます。"
+              : "収集用PCが次の定期実行で取り直します。同じ日は上書きされるので、二重には数えません。取得できなかった日は、取れた分だけ反映されます。"}
           </p>
           {error && <p className="text-sm text-destructive">{error}</p>}
         </div>

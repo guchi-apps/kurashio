@@ -58,7 +58,7 @@ describe("LifeSettingsSheet", () => {
     const html = render({ hiddenKeys: [BILL_CARD_KEY] });
     expect(html).toContain('aria-label="電気・ガス・水道料金をダッシュボードに表示する"');
     expect(html).toContain('aria-label="消費電力をダッシュボードから隠す"');
-    expect(html).toContain("非表示。ダッシュボードには出ません");
+    expect(html).toContain(">非表示<");
   });
 
   it("「電気の操作」だけボタンの編集への入口を持つ", () => {

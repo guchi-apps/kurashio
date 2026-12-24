@@ -954,7 +954,7 @@ async function energyLinksRequest(path: string, init?: RequestInit): Promise<Ene
     } catch {
       // 本文が読めなければ既定の文言にする
     }
-    throw new Error(detail || "取得元の関連付けを更新できませんでした");
+    throw new Error(detail || "機器のまとめを更新できませんでした");
   }
   return res.json() as Promise<EnergyLinks>;
 }

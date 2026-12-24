@@ -33,8 +33,8 @@ export const ENERGY_REFETCH_SOURCE_LABEL: Record<EnergyRefetchKind, string> = {
 };
 
 export const ENERGY_REFETCH_SOURCE_NOTE: Record<EnergyRefetchKind, string> = {
-  tapo: "プラグ本体の日別履歴から。5分ごとの収集で取得します",
-  aircon: "1日ずつ取得します。1時間ごとの収集で取得します",
+  tapo: "プラグ本体の日別履歴から。5分ごとに取得します",
+  aircon: "1日ずつ取得します。1時間ごとに取得します",
 };
 
 export const ENERGY_REFETCH_STATUS_LABEL: Record<EnergyRefetchStatus, string> = {

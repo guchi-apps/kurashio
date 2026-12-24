@@ -156,7 +156,7 @@ export function PowerCard({
     return (
       <CardShell>
         <p className="text-sm text-muted-foreground">
-          まだ使用量を受け取っていません。エアコンとスマートプラグからの送信が始まると、ここに取得元ごとの使用量が並びます。
+          まだ使用量を受け取っていません。エアコンとスマートプラグからの送信が始まると、ここに機器ごとの使用量が並びます。
         </p>
       </CardShell>
     );
