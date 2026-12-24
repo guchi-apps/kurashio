@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useUnsavedEdits } from "@/lib/unsaved-edits";
 import Link from "next/link";
@@ -60,7 +61,6 @@ import {
   type OutdoorLocationEntry,
 } from "@/lib/types";
 import {
-  findLeafDeviceId,
   getLocationName,
   isPredecessorDevice,
 } from "@/lib/device-inheritance";
@@ -116,29 +116,35 @@ function getItemIcon(item: DisplayOrderItem): LucideIcon {
   return Thermometer;
 }
 
-function getItemSubtitle(
+/** 一覧の行の説明。ID は一覧に出さず、行から開く設定シートの小見出しに出す（#928） */
+function getListSubtitle(
+  item: DisplayOrderItem,
+  devices: readonly DeviceInfo[]
+): string | undefined {
+  if (item.type === "device" && isPredecessorDevice(item.deviceId, devices)) {
+    return "交換前のセンサー（ダッシュボードには出ません）";
+  }
+  return undefined;
+}
+
+/** 設定シートの小見出し */
+function getSheetSubtitle(
   item: DisplayOrderItem,
   primaryAirconId: number,
-  devices: readonly DeviceInfo[],
-  deviceNames: Record<number, string>
-): string {
+  devices: readonly DeviceInfo[]
+): string | undefined {
   if (item.type === "device") {
-    if (isPredecessorDevice(item.deviceId, devices)) {
-      return `継承元 · デバイス ID: ${item.deviceId}（トップ画面非表示）`;
-    }
-    const leafId = findLeafDeviceId(item.deviceId, devices);
-    const locationName = getLocationName(leafId, devices, deviceNames);
-    return `場所: ${locationName} · デバイス ID: ${item.deviceId}`;
+    return isPredecessorDevice(item.deviceId, devices)
+      ? `交換前のセンサー（デバイスID: ${item.deviceId}）`
+      : `デバイスID: ${item.deviceId}`;
   }
-  if (item.type === "aircon") {
-    return `エアコン ID: ${primaryAirconId} · 色・表示は室温と設定温度で個別`;
-  }
-  return "Open-Meteo API";
+  if (item.type === "aircon") return `エアコンID: ${primaryAirconId}`;
+  return undefined;
 }
 
 /** 屋外の行の説明。基準地点（推移グラフに出る地点）だけ印を足す（#321） */
-function getOutdoorSubtitle(isPrimary: boolean): string {
-  return isPrimary ? "Open-Meteo API · 基準（推移グラフに表示）" : "Open-Meteo API";
+function getOutdoorSubtitle(isPrimary: boolean): string | undefined {
+  return isPrimary ? "推移グラフに表示" : undefined;
 }
 
 function getAirconListTracks(
@@ -624,7 +630,7 @@ export function DeviceVisibilityPage() {
 
   const buildInheritsFromOptions = (deviceId: number) => {
     const options: Array<{ value: number | null; label: string }> = [
-      { value: null, label: "なし（継承しない）" },
+      { value: null, label: "なし" },
     ];
     for (const device of devices) {
       if (device.id === deviceId || device.id === AIRCON_CHART_DEVICE_ID) continue;
@@ -649,9 +655,9 @@ export function DeviceVisibilityPage() {
         placeholder="0"
         className="rounded-xl"
       />
-      <p className="text-xs text-muted-foreground">
-        屋外の気圧と比較して大きくずれている場合に、表示・記録される気圧値へ加算する値を設定します。
-      </p>
+      <HelpDisclosure label="補正値について">
+        屋外の気圧と大きくずれるときに、表示と記録の気圧へ足す値です。
+      </HelpDisclosure>
     </div>
   );
 
@@ -671,10 +677,10 @@ export function DeviceVisibilityPage() {
         placeholder="未設定"
         className="rounded-xl"
       />
-      <p className="text-xs text-muted-foreground">
-        この値以上の照度が届いていれば「点灯」、下回っていれば「消灯」としてカードと詳細に表示します。
-        空欄にすると判定を行いません。昼間の日射でも明るくなるため、実際の照度を見ながら合わせてください。
-      </p>
+      <HelpDisclosure label="点灯の判定について">
+        この値以上なら「点灯」と表示します。空欄にすると判定しません。昼間は日射でも明るくなるので、
+        実際の照度を見ながら合わせてください。
+      </HelpDisclosure>
     </div>
   );
 
@@ -706,16 +712,20 @@ export function DeviceVisibilityPage() {
             </option>
           ))}
         </select>
-        <p className="text-xs text-muted-foreground">
-          選ぶと、推移グラフの下に「いつ点いていたか」の帯と、点灯・消灯の一覧が出ます。
-          アレクサ・アプリ・壁のスイッチ、どれで操作しても記録に出ます。
-          {value === "illuminance" && !hasThreshold
-            ? "「照明の点灯とみなす照度」も合わせて設定してください。"
-            : ""}
-          {lightCandidates.length === 0
-            ? " Nature Remo の照明を選ぶには、先に「電気の操作」の編集画面で候補一覧を読み込み直してください。"
-            : ""}
-        </p>
+        <HelpDisclosure label="照明の記録について">
+          選ぶと、推移グラフの下に点いていた時間の帯と、点灯・消灯の一覧が出ます。
+          アレクサ、アプリ、壁のスイッチのどれで操作しても記録されます。
+        </HelpDisclosure>
+        {value === "illuminance" && !hasThreshold ? (
+          <p className="text-xs text-muted-foreground">
+            「照明の点灯とみなす照度」も設定してください。
+          </p>
+        ) : null}
+        {lightCandidates.length === 0 ? (
+          <p className="text-xs text-muted-foreground">
+            Nature Remo の照明を選ぶには、「電気の操作」の編集画面で候補の一覧を読み込んでください。
+          </p>
+        ) : null}
       </div>
     );
   };
@@ -737,7 +747,7 @@ export function DeviceVisibilityPage() {
           icon={Icon}
           accentColor={getAccentColor(item)}
           title={label}
-          subtitle={getItemSubtitle(item, primaryAirconId, devices, deviceNames)}
+          subtitle={getSheetSubtitle(item, primaryAirconId, devices)}
           nameLabel="表示名"
           name={nameDrafts[key] ?? label}
           onNameChange={(value) => setDraft(key, value)}
@@ -803,7 +813,7 @@ export function DeviceVisibilityPage() {
         icon={Icon}
         accentColor={getAccentColor(item)}
         title={label}
-        subtitle={getItemSubtitle(item, primaryAirconId, devices, deviceNames)}
+        subtitle={getSheetSubtitle(item, primaryAirconId, devices)}
         nameLabel="表示名"
         name={nameDrafts[key] ?? label}
         onNameChange={(value) => setDraft(key, value)}
@@ -888,10 +898,6 @@ export function DeviceVisibilityPage() {
               <h2 className="text-sm font-semibold">
                 {DASHBOARD_SECTION_LABELS.sensors}
               </h2>
-              <p className="text-xs text-muted-foreground">
-                <span className="sm:hidden">矢印ボタンで順番を変更できます</span>
-                <span className="hidden sm:inline">左のグリップをドラッグして順番を変更できます</span>
-              </p>
             </div>
             {displayedTargets.length > 0 ? (
               displayedTargets.map((item, index) => {
@@ -908,7 +914,7 @@ export function DeviceVisibilityPage() {
                             (item.locationId ?? primaryOutdoorLocation?.id) ===
                               primaryOutdoorLocation?.id
                           )
-                        : getItemSubtitle(item, primaryAirconId, devices, deviceNames)
+                        : getListSubtitle(item, devices)
                     }
                     visible={isTargetVisible(hiddenKeys, item)}
                     tracks={
@@ -968,9 +974,6 @@ export function DeviceVisibilityPage() {
               <h2 className="text-sm font-semibold">
                 {DASHBOARD_SECTION_LABELS.comingSoon}
               </h2>
-              <p className="text-xs text-muted-foreground">
-                これから作る機能の案内。セクションごと表示・非表示を切り替えます
-              </p>
             </div>
             <ChartLineVisibilityToggle
               id="coming-soon-visible"

@@ -290,7 +290,7 @@ function UsagePeriodEditor({
           disabled={busy}
           className={`${buttonClass} bg-primary text-primary-foreground`}
         >
-          保存
+          期間を保存
         </button>
         <button
           type="button"
@@ -353,7 +353,12 @@ function UsagePeriodList({
                 <div className="min-w-0 flex-1">
                   <div className="text-[11.5px] text-muted-foreground">
                     {label}
-                    {row.planName && `（${row.planName}・${formatYen(row.amountYen)}）`}
+                    {row.planName && (
+                  <span className="ml-2 inline-flex gap-2">
+                    <span>{row.planName}</span>
+                    <span>{formatYen(row.amountYen)}</span>
+                  </span>
+                )}
                   </div>
                   <div className={period ? undefined : "text-muted-foreground"}>
                     {period ?? "未入力"}
@@ -591,7 +596,7 @@ export function BillDetailPanel({ open, summary, onClose, onSaved }: BillDetailP
                 使用期間はメールに載っていません。電気は、取り込んだ時間ごとの使用量の合計が請求の使用量と一致したときに自動で入ります。入らない分は上の「使用期間」で入力してください。
               </p>
               <p>
-                水道料金は取得元が無いため、検針のたびに明細を見て手で記入します（2か月に1回）。
+                水道料金は自動で取り込めないため、検針のたびに明細を見て手で記入します（2か月に1回）。
               </p>
               <p>
                 日ごと・時間ごとの使用量はメールに含まれていません（はぴeみる電の画面にのみあります）。

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { RefreshCw, RotateCcw, X, Zap } from "lucide-react";
 import { fetchTapoCandidates, refreshTapoCandidates } from "@/lib/api";
 import {
@@ -84,15 +84,20 @@ export function TapoCandidatesView({
 }: TapoCandidatesViewProps) {
   const updatedAt = formatCandidateTime(candidates?.updated_at ?? null);
   const devices = candidates?.devices ?? [];
-  let status = "まだ探していません。「候補を更新」を押すと、サブPCがTapoを探します。";
+  let status: ReactNode = "まだ探していません。「候補を更新」を押すと、収集用PCがTapoを探します。";
   if (waiting) {
-    status = `サブPCに探すよう依頼しました。通常5分ほど、遅い場合は最大15分待ちます${
+    status = `収集用PCに探すよう依頼しました。通常5分ほど、遅い場合は最大15分待ちます${
       updatedAt ? `（前回: ${updatedAt}）` : ""
     }`;
   } else if (candidates?.timed_out) {
-    status = "候補の更新が完了しませんでした。サブPCのTapo収集が動いているか、プラグが同じLANに接続されているか確認し、再度「候補を更新」を押してください。";
+    status = "候補の更新が完了しませんでした。収集用PCのTapoの取得が動いているか、プラグが同じLANに接続されているか確認し、再度「候補を更新」を押してください。";
   } else if (updatedAt) {
-    status = `最終更新 ${updatedAt} · ${devices.length}台`;
+    status = (
+      <span className="flex justify-between gap-3">
+        <span>最終更新 {updatedAt}</span>
+        <span>{devices.length}台</span>
+      </span>
+    );
   }
 
   return (
@@ -126,9 +131,9 @@ export function TapoCandidatesView({
               >
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13.5px] font-bold">{device.name}</p>
-                  <p className="text-[11.5px] tabular-nums text-muted-foreground">
-                    {device.host}
-                    {device.model ? ` · ${device.model}` : ""}
+                  <p className="flex flex-wrap gap-x-3 text-[11.5px] tabular-nums text-muted-foreground">
+                    <span>{device.host}</span>
+                    {device.model ? <span>{device.model}</span> : null}
                   </p>
                 </div>
                 <span
@@ -143,8 +148,8 @@ export function TapoCandidatesView({
       )}
       {!waiting && !candidates?.timed_out && updatedAt && devices.length === 0 && (
         <p className="text-[11.5px] leading-relaxed text-muted-foreground">
-          Tapoが見つかりませんでした。プラグがサブPCと同じLANにあるか、`collectors/.env` の
-          TAPO_USERNAME / TAPO_PASSWORD が合っているかを確認してください。
+          Tapoが見つかりませんでした。プラグが収集用PCと同じLANにあるか、収集用PCに設定した
+          Tapoアカウントが合っているかを確認してください。
         </p>
       )}
       {error && <p className="text-[12px] text-destructive">{error}</p>}
@@ -248,7 +253,7 @@ export function EnergySourceNameSheet({
               style={{ color: "var(--energy-color)" }}
             />
             <div className="min-w-0">
-              <h2 className="truncate text-lg font-bold">取得元の名前</h2>
+              <h2 className="truncate text-lg font-bold">機器の名前</h2>
               <p className="truncate text-sm text-muted-foreground">
                 スマートプラグ {sources.length} 台
               </p>
@@ -348,7 +353,7 @@ export function EnergySourceNameSheet({
             disabled={saving || sources.length === 0}
             className="h-11 w-full rounded-xl bg-foreground text-sm font-bold text-background transition-colors hover:bg-foreground/90 disabled:opacity-50"
           >
-            {saving ? "保存中..." : "保存する"}
+            {saving ? "保存中..." : "名前を保存"}
           </button>
         </div>
       </div>

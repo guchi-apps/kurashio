@@ -103,14 +103,6 @@ export function LifeSettingsSheet({
         </div>
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-4 pt-3.5">
-          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">
-            カードの並び順と、ダッシュボードに出すかどうかを変更できます。
-            <span className="sm:hidden">矢印ボタンで並べ替えてください。</span>
-            <span className="hidden sm:inline">
-              左のグリップをドラッグして並べ替えてください。
-            </span>
-          </p>
-
           <div className="flex flex-col gap-2">
             {cards.map((card, index) => {
               const visible = isHiddenKeyVisible(hiddenKeys, card.key);
@@ -199,8 +191,8 @@ export function LifeSettingsSheet({
                       {card.key === REMOTE_CARD_KEY
                         ? remoteSummary
                         : visible
-                          ? "ダッシュボードに表示中"
-                          : "非表示。ダッシュボードには出ません"}
+                          ? "表示中"
+                          : "非表示"}
                     </p>
                   </div>
 

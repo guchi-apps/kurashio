@@ -60,7 +60,7 @@ export function formatGarbageDate(day: GarbageDate): string {
 
 export function formatGarbageCategories(day: GarbageDay): string {
   if (day.categories.length === 0) return "収集なし";
-  return day.categories.map((category) => category.name).join("・");
+  return day.categories.map((category) => category.name).join("、");
 }
 
 /** 収集日までの距離を言葉にする。0=今日 / 1=明日 / それ以降は残り日数 */
@@ -104,7 +104,7 @@ export function buildGarbageHighlight(
   const date = formatGarbageDate(day);
   return {
     day,
-    title: day.days_until <= 1 ? `${countdown} ${date}` : `${date}・${countdown}`,
+    title: day.days_until <= 1 ? `${countdown} ${date}` : `${date} ${countdown}`,
     imminent: day.days_until <= 1,
   };
 }

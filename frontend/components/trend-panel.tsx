@@ -96,9 +96,6 @@ export function TrendPanel({
         <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">推移</h2>
-            <p className="text-xs text-muted-foreground">
-              指標を選ぶと、グラフと最近の記録が切り替わります
-            </p>
           </div>
           <button
             type="button"

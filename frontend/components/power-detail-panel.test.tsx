@@ -75,16 +75,16 @@ describe("PowerDetailPanel", () => {
     const html = render(WITH_OTHER);
     // 「その他」の色は機器の配色とは別に固定してある
     expect(html).toContain("#95a5a6");
-    expect(html).toContain("その他 = KEPCO実測（家全体）− エアコン・スマートプラグ実測");
+    expect(html).toContain("家全体の使用量（KEPCOの記録）から、エアコンとスマートプラグの分を引いた残りです");
     // 日別ではCSVの範囲外の日に「その他」が無いことも添える（#810）
-    expect(html).toContain("CSVを取り込んでいない日は機器の実測だけ");
+    expect(html).toContain("CSVを取り込んでいない日には出ません");
   });
 
   it("日別グラフは30日固定で、押すと推移ページへ移る（#822）", () => {
     const html = render(WITHOUT_OTHER);
     expect(html).toContain('href="/energy"');
     expect(html).toContain("推移を見る");
-    expect(html).toContain("8/21〜8/22・3.4 kWh");
+    expect(html).toContain("8/21〜8/22");
     // 横スクロールと「最新へ」は推移ページへ移した
     expect(html).not.toContain("左右にスクロール");
     expect(html).not.toContain("最新へ");

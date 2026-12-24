@@ -150,13 +150,13 @@ def claim_in_memory(
 def _check_link(document: Dict[str, Dict[str, str]], alias: str, canonical: str) -> None:
     """`alias → canonical` を足してよいか。だめなら `LinkError`。"""
     if alias == canonical:
-        raise LinkError("同じ取得元どうしは関連付けできません")
+        raise LinkError("同じ機器どうしはまとめられません")
     if resolve(document, canonical) != canonical:
-        raise LinkError("関連付け先は、他の取得元の別名になっていないものを指定してください")
+        raise LinkError("まとめ先には、ほかの機器にまとめていないものを指定してください")
     if any(target == alias for target in document["links"].values()):
-        raise LinkError("すでに別の取得元の関連付け先になっています。先にその関連付けを解除してください")
+        raise LinkError("ほかの機器のまとめ先になっています。先にそのまとめを解除してください")
     if alias in document["devices"].values():
-        raise LinkError("機器IDで管理している取得元は別名にできません。関連付け先のほうを選んでください")
+        raise LinkError("機器IDで管理している機器は、ほかの機器へまとめられません。まとめ先に選んでください")
 
 
 # --- 保存先 -------------------------------------------------------------------
@@ -277,7 +277,7 @@ def register_devices(db: Optional[Session], pairs: Iterable[Tuple[str, str]]) ->
                 continue  # 利用者が解除した組み合わせは結び直さない（#827）
             try:
                 if owner_elsewhere:
-                    raise LinkError("別の機器の取得元です")
+                    raise LinkError("別の機器の名前です")
                 _check_link(document, source, canonical)
             except LinkError as exc:
                 logger.warning(
@@ -322,7 +322,7 @@ def unlink(db: Optional[Session], alias: str) -> Dict[str, Dict[str, str]]:
 
     def mutate(document: Dict[str, Dict[str, str]]) -> None:
         if alias not in document["links"]:
-            raise LinkError("その取得元は関連付けられていません")
+            raise LinkError("その機器はまとめられていません")
         canonical = resolve(document, alias)
         del document["links"][alias]
         for device_id, owned in document["devices"].items():

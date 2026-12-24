@@ -673,9 +673,9 @@ def link_sources(db: Session, alias: str, canonical: str) -> None:
         for row in db.query(database.DailyEnergyRecord.source).distinct().all()
     }
     if alias not in known or canonical not in known:
-        raise energy_links.LinkError("記録のある取得元どうしを指定してください")
+        raise energy_links.LinkError("記録のある機器どうしを指定してください")
     if not (alias.startswith(TAPO_SOURCE_PREFIX) and canonical.startswith(TAPO_SOURCE_PREFIX)):
-        raise energy_links.LinkError("関連付けできるのはスマートプラグの取得元だけです")
+        raise energy_links.LinkError("まとめられるのはスマートプラグだけです")
     energy_links.link(db, alias, canonical)
 
 

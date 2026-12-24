@@ -1168,7 +1168,7 @@ export function MyRoomDashboard() {
   );
   const defaultWidgetSensor = pickDefaultWidgetSensor(widgetSensors);
   const garbageLabel = garbageHighlight
-    ? garbageHighlight.day.categories.map((category) => category.name).join("・")
+    ? garbageHighlight.day.categories.map((category) => category.name).join("、")
     : null;
   const garbageDaysUntil = garbageHighlight?.day.days_until ?? null;
   // 「ごみの日」ウィジェット用。値が変わらない限り同じ参照にして、無用な再送を避ける
@@ -1425,7 +1425,7 @@ export function MyRoomDashboard() {
         {hasStaleSensors && !showingCachedData && !staleAlertDismissed && (
           <div className="relative rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 pr-10 text-sm text-amber-950 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
             <p>
-              センサーからのデータがしばらく届いていません（{staleDeviceNames.join("・")}）。通知設定からプッシュ通知を有効にできます。
+              センサーからのデータがしばらく届いていません（{staleDeviceNames.join("、")}）。通知設定からプッシュ通知を有効にできます。
             </p>
             <button
               onClick={() => setStaleAlertDismissed(true)}

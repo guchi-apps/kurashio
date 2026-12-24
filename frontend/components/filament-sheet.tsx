@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useState } from "react";
 import { ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -272,9 +273,9 @@ function SpoolForm({
           />
         </div>
       </div>
-      <p className="text-[11px] text-muted-foreground">
-        空スプールの重さは、秤で量った全体重量から残量を出すときに使います。未入力だと計量はできず、使用量だけで管理します。
-      </p>
+      <HelpDisclosure label="空スプールの重さについて">
+          空スプールの重さは、秤で量った全体重量から残量を出すときに使います。未入力だと計量はできず、使用量だけで管理します。
+        </HelpDisclosure>
 
       {formError && <p className="text-xs text-destructive">{formError}</p>}
       <div className="flex gap-2">
@@ -292,7 +293,7 @@ function SpoolForm({
           disabled={busy}
           onClick={submit}
         >
-          {busy ? "保存中..." : mode === "create" ? "追加する" : "保存する"}
+          {busy ? "保存中..." : mode === "create" ? "スプールを追加" : "変更を保存"}
         </Button>
       </div>
     </div>
@@ -362,9 +363,9 @@ function UsageForm({
           className="h-10"
         />
       </div>
-      <p className="col-span-2 text-[11px] text-muted-foreground">
-        スライサーの「フィラメント使用量」に出る数字を入れます。間違えたときは、履歴の行を取り消して入れ直してください。
-      </p>
+      <HelpDisclosure label="入力する数字について" className="col-span-2">
+          スライサーの「フィラメント使用量」に出る数字を入れます。間違えたときは、履歴の行を取り消して入れ直してください。
+        </HelpDisclosure>
       {formError && <p className="col-span-2 text-xs text-destructive">{formError}</p>}
       <div className="col-span-2 flex gap-2">
         <Button
@@ -458,7 +459,7 @@ function WeighForm({
       <p className="col-span-2 text-[11px] text-muted-foreground">
         {parsed != null
           ? `空スプール ${spool.tare_g}g を引くと、フィラメントの重さは ${formatGrams(Math.max(parsed - spool.tare_g, 0))}g です。`
-          : "秤で量った重さを入れると、以後の残量はこの値が基準になります（これより前の使用量は引きません）。"}
+          : "量った重さが、以後の残量の基準になります（それより前の使用量は引きません）。"}
       </p>
       {formError && <p className="col-span-2 text-xs text-destructive">{formError}</p>}
       <div className="col-span-2 flex gap-2">
@@ -716,9 +717,7 @@ function SpoolRow({
   const meta = [
     spool.material,
     spool.purchased_on ? `${formatFilamentDate(spool.purchased_on)} 購入` : null,
-  ]
-    .filter(Boolean)
-    .join("・");
+  ].filter(Boolean);
 
   return (
     <div
@@ -744,7 +743,11 @@ function SpoolRow({
                 </span>
               )}
             </span>
-            <span className="block truncate text-[11.5px] text-muted-foreground">{meta}</span>
+            <span className="flex gap-3 truncate text-[11.5px] text-muted-foreground">
+              {meta.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </span>
           </span>
           <ChevronDown
             className={cn("size-4 shrink-0 text-muted-foreground transition-transform", expanded && "rotate-180")}
@@ -763,7 +766,8 @@ function SpoolRow({
         <div className="shrink-0 whitespace-nowrap text-right text-xs leading-tight text-muted-foreground tabular-nums">
           <b className={cn("text-lg", LEVEL_TEXT_CLASS[spool.level])}>{formatGrams(spool.remaining_g)} g</b>
           <br />
-          {spool.percent}%{hint ? `・${hint}` : ""}
+          {spool.percent}%
+          {hint ? <span className="ml-2">{hint}</span> : null}
         </div>
       </div>
       <div className="mt-2">

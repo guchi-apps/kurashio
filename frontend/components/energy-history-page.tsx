@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft, Check, Zap } from "lucide-react";
@@ -208,9 +209,6 @@ export function EnergyHistoryPage() {
                     onViewChange={handleViewChange}
                   />
                 )}
-                <p className="text-[11px] text-muted-foreground">
-                  左右にスクロールすると過去の日へ移動します（最大1年）
-                </p>
               </section>
 
               <section className="flex flex-col gap-1.5 rounded-[18px] bg-card p-4">
@@ -318,10 +316,10 @@ export function EnergyHistoryPage() {
                   </div>
                 );
               })}
-              <p className="pt-2 text-[11px] leading-relaxed text-muted-foreground">
-                「だけ」でその機器以外を外します。外した機器は棒からも合計からも抜けます。
-                機器ごとの金額は持っていないため、絞り込み中の金額は使用量の割合で按分した目安です。
-              </p>
+              <HelpDisclosure label="絞り込みと金額について" className="pt-2">
+                「だけ」を押すと、その機器以外を外します。外した機器は棒からも合計からも抜けます。
+                機器ごとの金額は分からないため、絞り込み中の金額は使用量の割合で計算した目安です。
+              </HelpDisclosure>
             </section>
           </div>
         )}

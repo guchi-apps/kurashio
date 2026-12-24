@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { ChartColorPicker } from "@/components/chart-color-picker";
 import { ChartLineVisibilityToggle } from "@/components/chart-line-visibility-toggle";
 import { Button } from "@/components/ui/button";
@@ -125,7 +126,7 @@ export function DeviceSettingsCard({
             label={toggle.label}
             description={
               toggle.description ??
-              "オフにするとセンサーカード・グラフ・日次記録から非表示になります"
+              "オフにすると、ダッシュボードから消えます"
             }
             visible={toggle.visible}
             onChange={toggle.onChange}
@@ -136,7 +137,7 @@ export function DeviceSettingsCard({
           <ChartLineVisibilityToggle
             id={visibilityId}
             label="ダッシュボードに表示"
-            description="オフにするとセンサーカード・グラフ・日次記録から非表示になります"
+            description="オフにすると、ダッシュボードから消えます"
             visible={visible}
             onChange={onVisibleChange}
           />
@@ -146,7 +147,7 @@ export function DeviceSettingsCard({
 
         {inheritsFromOptions && onInheritsFromChange ? (
           <div className="space-y-2 border-t pt-3">
-            <Label htmlFor={`${visibilityId}-inherits`}>継承元デバイス</Label>
+            <Label htmlFor={`${visibilityId}-inherits`}>交換前のセンサー</Label>
             <select
               id={`${visibilityId}-inherits`}
               value={inheritsFrom ?? ""}
@@ -165,9 +166,10 @@ export function DeviceSettingsCard({
                 </option>
               ))}
             </select>
-            <p className="text-xs text-muted-foreground">
-              同じ設置場所でデバイスを交換した場合、グラフで過去データを連続表示します。場所名は継承チェーン最古のデバイス名が使われます。
-            </p>
+            <HelpDisclosure label="交換前のセンサーとは">
+              同じ場所でセンサーを交換したときに選ぶと、グラフで過去のデータを続けて表示します。
+              場所の名前は、いちばん古いセンサーの名前になります。
+            </HelpDisclosure>
           </div>
         ) : null}
 
@@ -182,7 +184,7 @@ export function DeviceSettingsCard({
           onClick={onSave}
           disabled={saving || saveDisabled}
         >
-          {saving ? "保存中..." : "保存する"}
+          {saving ? "保存中..." : "設定を保存"}
         </Button>
       </div>
     </div>

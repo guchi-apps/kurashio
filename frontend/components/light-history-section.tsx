@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { Lightbulb } from "lucide-react";
 import {
   filterEventsToDomain,
@@ -87,8 +88,9 @@ export function LightHistorySection({ history, visibleDomain }: LightHistorySect
     <section className="px-5 pb-4">
       <div className="flex items-baseline justify-between gap-2">
         <h3 className="text-[13px] font-bold">点灯・消灯</h3>
-        <p className="text-[11.5px] tabular-nums text-muted-foreground">
-          {onCount}回 · {formatDuration(onMinutes)}
+        <p className="flex gap-3 text-[11.5px] tabular-nums text-muted-foreground">
+          <span>点灯 {onCount}回</span>
+          <span>合計 {formatDuration(onMinutes)}</span>
         </p>
       </div>
 
@@ -114,12 +116,12 @@ export function LightHistorySection({ history, visibleDomain }: LightHistorySect
           strokeWidth={1.75}
           aria-hidden
         />
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
+        <HelpDisclosure label="記録のしかた">
           {formatLightSourceNote(source)}
           {source.kind === "illuminance"
             ? "。日中は日射だけで上回ることがあるため、6:00〜18:00 に収まる区間には印を付けています"
             : "。アレクサ・アプリ・Nature Remo アプリのどれで操作しても記録されます"}
-        </p>
+        </HelpDisclosure>
       </div>
     </section>
   );

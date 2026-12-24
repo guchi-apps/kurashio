@@ -33,8 +33,9 @@ export function PowerFixedChart({ columns }: PowerFixedChartProps) {
         <span className="min-w-0">
           <span className="font-bold">直近{columns.length}日</span>{" "}
           <span className="text-muted-foreground">
-            {formatEnergyDate(first.date)}〜{formatEnergyDate(last.date)}・{formatKwh(totalKwh)}
+            {formatEnergyDate(first.date)}〜{formatEnergyDate(last.date)}
           </span>
+          <span className="ml-2 text-muted-foreground">{formatKwh(totalKwh)}</span>
         </span>
         <span className="flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--energy-surface)] py-0.5 pl-2.5 pr-1.5 text-[11px] font-bold text-[var(--energy-color)]">
           推移を見る

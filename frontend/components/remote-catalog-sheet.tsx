@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useCallback, useEffect, useState } from "react";
 import { Check, Lightbulb, Loader2, RefreshCw, TriangleAlert, X } from "lucide-react";
 import { fetchRemoteCatalog, refreshRemoteCatalog } from "@/lib/api";
@@ -138,9 +139,9 @@ export function RemoteCatalogSheet({
             </button>
           </div>
 
-          <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
-            読み込むときだけ Nature Remo に問い合わせます（30回/5分の上限があります）。
-          </p>
+          <HelpDisclosure label="読み込みの回数について" className="mt-2">
+            読み込むときだけ Nature Remo に問い合わせます（5分間に30回までです）。
+          </HelpDisclosure>
 
           {error ? (
             <p className="mt-3 flex items-start gap-1.5 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">

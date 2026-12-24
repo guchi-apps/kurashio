@@ -168,6 +168,9 @@ interface EnvironmentChartProps {
  * 何日ぶんも乗る）。日中を割合の決め打ちで塗ると、実際の時間帯とは無関係な場所が光る。
  * 印を付ける相手は時間軸ではなく**区間そのもの**で、どの区間が日中に収まるかはバックエンドが
  * `daylight` として返している。
+ *
+ * `repeating-linear-gradient` だが色の移り変わりではなく境目のある縞模様で、色以外でも
+ * 区間を見分けられるように残している（#927）。
  */
 const DAYLIGHT_FILL =
   "repeating-linear-gradient(45deg, var(--remote-color) 0 3px," +
@@ -1219,8 +1222,7 @@ export function EnvironmentChart({
               <span className="text-xs font-normal">最高</span>
               {formatMetricValue(row.maxValue, chartMetric)}
               {unit}
-              {" / "}
-              <span className="text-xs font-normal">最低</span>
+              <span className="ml-2 text-xs font-normal">最低</span>
               {formatMetricValue(row.minValue, chartMetric)}
               {unit}
             </>
@@ -1330,7 +1332,7 @@ export function EnvironmentChart({
           ) : (
             <div className="flex h-full flex-col items-center justify-center gap-1 text-muted-foreground">
               <p>データがありません</p>
-              <p className="text-[10px] opacity-70">バックエンドが起動しているか確認してください</p>
+              <p className="text-[10px] opacity-70">サーバーに接続できているか確認してください</p>
             </div>
           )
         ) : !chartPlotData.length || !hasPlottedLines ? (
@@ -1559,9 +1561,6 @@ export function EnvironmentChart({
             ))}
           </div>
         )}
-        <p className="mt-2 text-center text-[10px] text-muted-foreground">
-          左右にドラッグして表示期間を変更
-        </p>
       </div>
 
       {pinMetricTabsOnMobile && !hideMetricTabs && (

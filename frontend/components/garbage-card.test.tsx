@@ -73,7 +73,7 @@ describe("GarbageCard", () => {
 
   it("収集が済んだら「次の収集」は次の収集日を指す", () => {
     const html = render(<GarbageCard schedule={afterCollection} loading={false} error={false} />);
-    expect(html).toContain("8/21(金)・あと3日");
+    expect(html).toContain("8/21(金) あと3日");
     expect(html).not.toContain("今日 8/18(火)");
   });
 

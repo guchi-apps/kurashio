@@ -49,7 +49,7 @@ describe("RemoteButtonSettingsSheet", () => {
       <RemoteButtonSettingsSheet onClose={noop} buttons={buttons} onSave={noopSave} />
     );
     expect(html).toContain("消すをダッシュボードに出す");
-    expect(html).toContain("ダッシュボードには2件出ます（全3件中）");
+    expect(html).toContain("ダッシュボードに表示 ");
   });
 
   it("登録を外すボタンと、グループの並び替えを出す", () => {

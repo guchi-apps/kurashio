@@ -349,6 +349,7 @@ export function RoomView() {
             {layers.temperature ? (
               <div className="pointer-events-none absolute bottom-3 left-3 flex items-center gap-2 rounded-full bg-card/80 px-2.5 py-1 text-[10.5px] tabular-nums text-muted-foreground backdrop-blur-sm">
                 <span>{ROOM_TEMPERATURE_RAMP_MIN}</span>
+                {/* 3Dの色と温度の対応を読む凡例なので、グラデーションのまま残す（#927） */}
                 <span
                   className="h-1.5 w-[86px] rounded-full"
                   style={{
@@ -479,7 +480,7 @@ function RoomZoneRow({
     const activeAppliances = zone.appliances.filter((appliance) => appliance.active);
     meta.push(
       activeAppliances.length > 0
-        ? `${activeAppliances.map((appliance) => appliance.label).join("・")} 動作中`
+        ? `${activeAppliances.map((appliance) => appliance.label).join("、")} 動作中`
         : zone.appliances.length === 1
           ? `${zone.appliances[0].label} 待機中`
           : `${zone.appliances.length}台待機中`
@@ -509,8 +510,10 @@ function RoomZoneRow({
       />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[13.5px] font-bold text-foreground">{zone.name}</span>
-        <span className="block truncate text-[11.5px] text-muted-foreground">
-          {meta.join(" ・ ")}
+        <span className="flex flex-wrap gap-x-3 text-[11.5px] text-muted-foreground">
+          {meta.map((item) => (
+            <span key={item}>{item}</span>
+          ))}
         </span>
       </span>
       {hasSensor ? (

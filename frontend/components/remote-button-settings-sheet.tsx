@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useMemo, useState } from "react";
 import { useUnsavedEdits } from "@/lib/unsaved-edits";
 import {
@@ -162,9 +163,6 @@ export function RemoteButtonSettingsSheet({
               />
               <div className="min-w-0">
                 <h2 className="truncate text-lg font-bold">電気の操作のボタン</h2>
-                <p className="truncate text-sm text-muted-foreground">
-                  出すボタンと、名前・並び順を決めます
-                </p>
               </div>
             </div>
             <button
@@ -338,10 +336,14 @@ export function RemoteButtonSettingsSheet({
                   </div>
                 ))}
 
-                <p className="text-xs leading-relaxed text-muted-foreground">
-                  ダッシュボードには{visibleCount}件出ます（全{total}件中）。
-                  名前を空にすると、もとの名前へ戻ります。上下の矢印で並び順を変えられます。
+                <div>
+                <p className="text-xs text-muted-foreground">
+                  ダッシュボードに表示 {visibleCount}/{total}件
                 </p>
+                <HelpDisclosure label="名前と並び順について">
+                  名前を空にすると、もとの名前へ戻ります。上下の矢印で並び順を変えられます。
+                </HelpDisclosure>
+              </div>
               </div>
             )}
 
@@ -357,7 +359,7 @@ export function RemoteButtonSettingsSheet({
               disabled={saving}
               className="mt-4 w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-primary-foreground transition-opacity disabled:opacity-60"
             >
-              {saving ? "保存中..." : "保存する"}
+              {saving ? "保存中..." : "ボタン設定を保存"}
             </button>
           </div>
         </div>

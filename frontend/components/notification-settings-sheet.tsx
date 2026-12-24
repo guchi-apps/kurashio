@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useCallback, useEffect, useState } from "react";
 import { X } from "lucide-react";
 import {
@@ -504,7 +505,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
               {info && <p className="text-sm text-muted-foreground">{info}</p>}
 
               <section className="space-y-3 border-b pb-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] font-bold text-muted-foreground">
                   プッシュ通知
                 </p>
 
@@ -554,9 +555,10 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
                       >
                         テスト通知を送信
                       </button>
-                      <p className="text-[11px] leading-relaxed text-muted-foreground">
-                        ホーム画面に追加したWeb版（PWA）のプッシュ通知とは別経路です。両方を有効にすると、同じ通知がこの端末に2回届くことがあります。
-                      </p>
+                      <HelpDisclosure label="通知が2回届くとき">
+                    ホーム画面に追加したWeb版のプッシュ通知とは別の仕組みです。両方を有効にすると、
+                    同じ通知がこの端末に2回届くことがあります。
+                  </HelpDisclosure>
                     </>
                   )
                 ) : !supported ? (
@@ -604,7 +606,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
               </section>
 
               <section className="space-y-4 border-b pb-5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-muted-foreground">
+                <p className="text-[11px] font-bold text-muted-foreground">
                   ゴミの日を通知する
                 </p>
 
@@ -705,7 +707,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
                 {garbageCategories.length > 0 && (
                   <div className="space-y-2">
                     <p className="text-[11px] leading-relaxed text-muted-foreground">
-                      ゴミの種類ごとの通知タイミング（前日・当日は独立にON/OFFでき、両方選ぶこともできます）
+                      ゴミの種類ごとの通知（前日と当日は両方選べます）
                     </p>
                     <div className="space-y-1.5">
                       {garbageCategories.map((category) => (
@@ -768,7 +770,7 @@ export function NotificationSettingsSheet({ open, onClose }: NotificationSetting
                   <div className="min-w-0">
                     <p className="text-[15px] font-bold">室温・湿度の異常を通知する</p>
                     <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted-foreground">
-                      閾値を超えたときと、正常に戻ったときに通知します
+                      しきい値を超えたときと、正常に戻ったときに通知します
                     </p>
                   </div>
                   <ToggleSwitch
