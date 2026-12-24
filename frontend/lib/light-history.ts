@@ -87,10 +87,10 @@ export function formatLightSourceNote(source: LightHistorySource): string {
   return `照度が ${formatThreshold(threshold)} lx を上回っていた時間帯を点灯として数えています`;
 }
 
-/** 帯の見出しに出す短い名前。「リビング照明 · 照度から判定」 */
+/** 帯の見出しに出す短い名前。「リビング照明（Nature Remo の状態）」 */
 export function formatLightSourceLabel(source: LightHistorySource): string {
   if (source.kind === "remo") {
-    return source.name ? `${source.name} · Nature Remo の状態` : "Nature Remo の状態";
+    return source.name ? `${source.name}（Nature Remo の状態）` : "Nature Remo の状態";
   }
   return "照度から判定";
 }

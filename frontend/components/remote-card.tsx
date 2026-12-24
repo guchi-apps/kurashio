@@ -1,5 +1,6 @@
 "use client";
 
+import { HelpDisclosure } from "@/components/ui/help-disclosure";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AirVent,
@@ -279,12 +280,12 @@ export function RemoteCard({ buttons, loading, error, aircon }: RemoteCardProps)
           )}
 
           {!feedback && (
-            <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
-              {aircon
-                ? "ボタンを押すと赤外線を送ります。今ついているかどうかは表示しません。エアコンは押すと操作パネルが開きます。"
-                : "押すと赤外線を送ります。今ついているかどうかは表示しません。"}
-            </p>
-          )}
+        <HelpDisclosure label="ボタンの動きについて" className="mt-3">
+          {aircon
+            ? "押すと赤外線を送ります。今ついているかどうかは表示しません。エアコンは操作パネルが開きます。"
+            : "押すと赤外線を送ります。今ついているかどうかは表示しません。"}
+        </HelpDisclosure>
+      )}
         </>
       )}
     </div>

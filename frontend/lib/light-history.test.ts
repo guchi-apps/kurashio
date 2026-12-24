@@ -189,6 +189,6 @@ describe("判定の根拠の文言", () => {
     );
     expect(
       formatLightSourceLabel({ kind: "remo", name: "洋室照明", threshold: null })
-    ).toBe("洋室照明 · Nature Remo の状態");
+    ).toBe("洋室照明（Nature Remo の状態）");
   });
 });

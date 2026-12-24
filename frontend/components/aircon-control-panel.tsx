@@ -201,7 +201,7 @@ export function AirconControlPanel({
                   ? "状態を取得できません"
                   : powerOff
                     ? "停止中"
-                    : `運転中 ・ ${AIRCON_MODE_LABELS[mode] ?? mode}`}
+                    : `${AIRCON_MODE_LABELS[mode] ?? mode}で運転中`}
             </p>
           </div>
           <button
@@ -285,12 +285,11 @@ export function AirconControlPanel({
                     {temperatureLabel}
                     <span className="ml-0.5 text-[22px] font-medium">°C</span>
                   </p>
-                  <p className="text-xs text-muted-foreground tabular-nums">
-                    {state.room_temperature != null
-                      ? `室温 ${state.room_temperature.toFixed(1)}°C ・ `
-                      : ""}
-                    {isAuto ? "-5.0〜+5.0" : "16〜32"}°C で 0.5 刻み
-                  </p>
+                  {state.room_temperature != null ? (
+                    <p className="text-xs text-muted-foreground tabular-nums">
+                      室温 {state.room_temperature.toFixed(1)}°C
+                    </p>
+                  ) : null}
                 </div>
                 <button
                   type="button"

@@ -53,9 +53,9 @@ describe("formatGarbageCategories", () => {
     expect(formatGarbageCategories(day())).toBe("収集なし");
   });
 
-  it("複数の品目は中黒で並べる", () => {
+  it("複数の品目は読点で並べる", () => {
     expect(formatGarbageCategories(day({ categories: [burnable, recyclable] }))).toBe(
-      "普通ごみ・リサイクルごみ"
+      "普通ごみ、リサイクルごみ"
     );
   });
 });
@@ -176,7 +176,7 @@ describe("buildGarbageHighlight", () => {
         ],
       })
     );
-    expect(highlight?.title).toBe("8/18(火)・あと4日");
+    expect(highlight?.title).toBe("8/18(火) あと4日");
     expect(highlight?.imminent).toBe(false);
   });
 
@@ -229,7 +229,7 @@ describe("buildGarbageHighlight", () => {
         ],
       })
     );
-    expect(highlight?.title).toBe("8/18(火)・あと4日");
+    expect(highlight?.title).toBe("8/18(火) あと4日");
     expect(highlight?.imminent).toBe(false);
   });
 

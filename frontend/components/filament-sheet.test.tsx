@@ -75,7 +75,7 @@ describe("FilamentSheet", () => {
     expect(html).toContain("初期フィラメント量（g）");
     expect(html).toContain("空スプールの重さ（g）");
     expect(html).toContain("いまの全体重量");
-    expect(html).toContain("追加する");
+    expect(html).toContain("スプールを追加");
   });
 
   it("数値の入力欄は変更のたびに保存しない下書きで、入力中は無効にしない", () => {

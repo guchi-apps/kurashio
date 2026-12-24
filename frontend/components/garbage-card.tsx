@@ -192,7 +192,11 @@ export function GarbageCard({ schedule, loading, error }: GarbageCardProps) {
 
           {notes.length > 0 && (
             <p className="rounded-xl bg-amber-50 px-2.5 py-1.5 text-xs text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-              {notes.join(" / ")}
+              {notes.map((note) => (
+                <span key={note} className="block">
+                  {note}
+                </span>
+              ))}
             </p>
           )}
 

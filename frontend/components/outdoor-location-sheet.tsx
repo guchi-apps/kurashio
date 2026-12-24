@@ -175,9 +175,6 @@ export function OutdoorLocationSheet({
             <h2 className="truncate text-lg font-bold">
               {location ? `${location.name} の設定` : "地点を追加"}
             </h2>
-            <p className="text-xs text-muted-foreground">
-              Open-Meteo から取得する地点です
-            </p>
           </div>
           <button
             type="button"
@@ -292,7 +289,7 @@ export function OutdoorLocationSheet({
                 onChange={onChartColorChange}
               />
               <p className="px-1 text-xs text-muted-foreground">
-                推移グラフに出る屋外の線は基準地点の1本だけです
+                推移グラフに出る屋外の線は基準地点だけです
               </p>
             </div>
           ) : null}
@@ -330,7 +327,7 @@ export function OutdoorLocationSheet({
               onClick={() => void handleSave()}
               disabled={saving}
             >
-              {saving ? "保存中..." : "保存"}
+              {saving ? "保存中..." : "地点を保存"}
             </Button>
           </div>
 
