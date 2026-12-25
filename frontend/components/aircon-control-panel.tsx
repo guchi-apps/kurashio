@@ -201,7 +201,9 @@ export function AirconControlPanel({
                   ? "状態を取得できません"
                   : powerOff
                     ? "停止中"
-                    : `${AIRCON_MODE_LABELS[mode] ?? mode}で運転中`}
+                    : mode === "UNKNOWN"
+                      ? "運転中"
+                      : `${AIRCON_MODE_LABELS[mode] ?? mode}で運転中`}
             </p>
           </div>
           <button

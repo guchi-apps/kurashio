@@ -212,6 +212,25 @@ export function getLocationName(
   );
 }
 
+/**
+ * 交換履歴に並べるセンサーの表示名。同じ名前が複数あるときだけ、番号を添えて区別する。
+ */
+export function buildChainDeviceLabels(
+  chain: readonly number[],
+  devices: readonly DeviceInfo[]
+): Record<number, string> {
+  const names = chain.map(
+    (id) => devices.find((device) => device.id === id)?.name?.trim() || `デバイス ${id}`
+  );
+  return Object.fromEntries(
+    chain.map((id, index) => {
+      const name = names[index];
+      const duplicated = names.indexOf(name) !== names.lastIndexOf(name);
+      return [id, duplicated ? `${name} #${id}` : name];
+    })
+  );
+}
+
 /** ダッシュボード用: 継承元を先端デバイスに置き換え、重複を除く */
 export function resolveLocationDisplayOrder(
   order: readonly DisplayOrderItem[],

@@ -21,7 +21,7 @@ import {
   type ChartLineVisibilitySettings,
 } from "@/lib/chart-line-visibility";
 import type { DisplayOrderItem } from "@/lib/display-order";
-import { getInheritanceChain } from "@/lib/device-inheritance";
+import { buildChainDeviceLabels, getInheritanceChain } from "@/lib/device-inheritance";
 import { buildIndoorReadings } from "@/lib/device-metrics";
 import { getAvailableChartMetrics } from "@/lib/chart-utils";
 import { useChartHistory } from "@/lib/use-chart-history";
@@ -77,11 +77,6 @@ function formatCell(value: number | null | undefined, unit: string): string {
   return `${value.toFixed(1)}${unit}`;
 }
 
-function getDeviceLabel(deviceId: number, devices: readonly DeviceInfo[]): string {
-  const device = devices.find((item) => item.id === deviceId);
-  return device?.name?.trim() || `デバイス ${deviceId}`;
-}
-
 export function DeviceDetailPanel({
   open,
   deviceId,
@@ -121,6 +116,10 @@ export function DeviceDetailPanel({
   const inheritanceChain = useMemo(
     () => getInheritanceChain(deviceId, devices),
     [deviceId, devices]
+  );
+  const chainLabels = useMemo(
+    () => buildChainDeviceLabels(inheritanceChain, devices),
+    [inheritanceChain, devices]
   );
 
   const deviceIds = useMemo(() => [deviceId] as const, [deviceId]);
@@ -330,7 +329,7 @@ export function DeviceDetailPanel({
   const hasCo2 = records.some((record) => record.co2 != null);
   const hasIlluminance = records.some((record) => record.illuminance != null);
   const canLoadMore = records.length < total;
-  const activeDeviceLabel = getDeviceLabel(deviceId, devices);
+  const activeDeviceLabel = chainLabels[deviceId];
 
   return (
     <div className="fixed inset-0 z-50 flex min-h-0 items-end justify-center bg-black/40 sm:items-center sm:p-4">
@@ -371,7 +370,7 @@ export function DeviceDetailPanel({
             <p className="mb-1.5 text-xs font-medium text-muted-foreground">センサーの交換履歴</p>
             <div className="flex flex-wrap items-center gap-1 text-xs text-foreground">
               {inheritanceChain.map((chainDeviceId, index) => {
-                const label = getDeviceLabel(chainDeviceId, devices);
+                const label = chainLabels[chainDeviceId];
                 const isActive = chainDeviceId === deviceId;
                 return (
                   <span key={chainDeviceId} className="inline-flex items-center gap-1">
@@ -524,7 +523,7 @@ export function DeviceDetailPanel({
                   <p className="text-xs font-medium text-muted-foreground">表示デバイス</p>
                   <div className="flex flex-wrap gap-2">
                     {inheritanceChain.map((chainDeviceId) => {
-                      const label = getDeviceLabel(chainDeviceId, devices);
+                      const label = chainLabels[chainDeviceId];
                       const selected = chainDeviceId === recordsDeviceId;
                       return (
                         <button
