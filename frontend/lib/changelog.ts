@@ -34,6 +34,15 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.3.2",
+    date: "2026-12-26",
+    changes: [
+      "エアコンの運転モードが不明なときも「運転中」と表示されるようになりました。",
+      "センサーの交換履歴で同じ名前のセンサーが並ぶ場合、番号が付いて見分けられるようになりました。",
+      "推移グラフの照明の帯の見出し表記を見やすく整えました。",
+    ],
+  },
+  {
     version: "5.3.1",
     date: "2026-12-24",
     changes: [
