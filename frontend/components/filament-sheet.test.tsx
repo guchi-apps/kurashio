@@ -84,6 +84,12 @@ describe("FilamentSheet", () => {
     expect(html).not.toContain('disabled=""');
   });
 
+  it("使用中のスプールのメモを出し、追加フォームにメモ欄がある", () => {
+    const html = render(makePayload([makeSpool({ memo: "ノズル200℃" })]));
+    expect(html).toContain("ノズル200℃");
+    expect(render(makePayload([]))).toContain("印刷温度・乾燥条件・型番など");
+  });
+
   it("閉じる操作がある", () => {
     expect(render(makePayload())).toContain('aria-label="閉じる"');
   });
