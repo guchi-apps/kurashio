@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.4.0",
+    date: "2026-12-28",
+    changes: [
+      "フィラメント在庫のスプールごとに、メモ（最大500字・改行可）を残せるようになりました。",
+    ],
+  },
+  {
     version: "5.3.2",
     date: "2026-12-26",
     changes: [
