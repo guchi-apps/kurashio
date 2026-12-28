@@ -21,6 +21,7 @@ import {
   FILAMENT_MATERIALS,
   LEVEL_TEXT_CLASS,
   MAX_GROSS_G,
+  MAX_MEMO_LENGTH,
   MAX_NET_G,
   MAX_TARE_G,
   MAX_USAGE_G,
@@ -120,6 +121,7 @@ function SpoolForm({
   const [netG, setNetG] = useState(String(spool?.net_g ?? DEFAULT_NET_G));
   const [tareG, setTareG] = useState(spool?.tare_g != null ? String(spool.tare_g) : "");
   const [grossG, setGrossG] = useState("");
+  const [memo, setMemo] = useState(spool?.memo ?? "");
   const [formError, setFormError] = useState<string | null>(null);
   const idPrefix = `spool-form-${mode}-${spool?.id ?? "new"}`;
 
@@ -147,6 +149,7 @@ function SpoolForm({
       purchased_on: purchasedOn || null,
       net_g: net,
       tare_g: tare,
+      memo: memo.trim(),
       ...(mode === "create" ? { current_gross_g: gross } : {}),
     });
   };
@@ -270,6 +273,18 @@ function SpoolForm({
             value={purchasedOn}
             onChange={(event) => setPurchasedOn(event.target.value)}
             className={INPUT_CLASS}
+          />
+        </div>
+        <div className="col-span-2">
+          <FieldLabel htmlFor={`${idPrefix}-memo`}>メモ（任意）</FieldLabel>
+          <textarea
+            id={`${idPrefix}-memo`}
+            value={memo}
+            rows={3}
+            maxLength={MAX_MEMO_LENGTH}
+            placeholder="印刷温度・乾燥条件・型番など"
+            onChange={(event) => setMemo(event.target.value)}
+            className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-base shadow-xs outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 md:text-sm dark:bg-input/30"
           />
         </div>
       </div>
@@ -527,6 +542,13 @@ function SpoolDetail({
           </div>
         ))}
       </div>
+
+      {spool.memo && mode !== "edit" && (
+        <div className="mt-3">
+          <p className="mb-1 text-[11px] tracking-wider text-muted-foreground">メモ</p>
+          <p className="whitespace-pre-wrap break-words text-[12.5px]">{spool.memo}</p>
+        </div>
+      )}
 
       {!spool.archived && (
         <div className="mt-3 flex gap-2">

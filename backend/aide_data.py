@@ -1,8 +1,8 @@
 """AIDE の汎用の読み取り道具へ出す、情報の目録と取得（#920）。
 
 契約の正本は guchi-apps/aide の `docs/app-data-contract.md`。**外へ出す情報は `SOURCES` の項目だけ**で、
-応答は `run_query()` が目録の `fields` に合わせて組み立て直す。部屋の記録の**履歴**だけを出し、
-現在値・機器の操作・請求・時間別電力は AIDE の専用の道具に任せる。
+応答は `run_query()` が目録の `fields` に合わせて組み立て直す。部屋の記録の**履歴**と
+フィラメントの在庫（#938）を出し、部屋の現在値・機器の操作・請求・時間別電力は AIDE の専用の道具に任せる。
 
 **テーブルを足すときは `TABLE_EXPOSURE` に宣言を足すこと**（無いとテストが落ちる）。出すなら同じPRで
 目録も更新する。
@@ -21,6 +21,7 @@ from . import (
     database,
     device_config,
     energy,
+    filament,
     ui_settings,
 )
 
@@ -172,6 +173,41 @@ SOURCES: List[Dict[str, Any]] = [
             _field("maybeSunlight", "照度からの判定で日中に収まり、日差しを点灯と見た可能性があれば true"),
         ],
     },
+    {
+        "name": "filament_spools",
+        "description": (
+            "3Dプリンターのフィラメント（スプール）の在庫と残量。手持ちの色・素材・残量を確かめて、"
+            "3Dプリントするモデルを考えるときに使う。使用中・在庫の順（使い切りは末尾）。"
+            "使い切りは指定しなければ含めない"
+        ),
+        "params": [
+            {
+                "name": "material",
+                "type": "string",
+                "description": "素材。指定しなければすべて",
+                "enum": list(filament.MATERIALS),
+            },
+            {
+                "name": "includeArchived",
+                "type": "boolean",
+                "description": "true なら使い切りのスプールも含める",
+            },
+        ],
+        "fields": [
+            _field("name", "スプールの名前"),
+            _field("material", "素材"),
+            _field("color", "色（#RRGGBB）。未設定は null"),
+            _field("purchasedOn", "購入日（YYYY-MM-DD）。未設定は null"),
+            _field("netG", "初期のフィラメント量（g）"),
+            _field("remainingG", "残量（g）"),
+            _field("remainingPercent", "残量の割合（%）"),
+            _field("level", "残量の状態。ok は十分、low は残りわずか、empty は空"),
+            _field("lastWeighedOn", "残量の基準にしている計量の日（YYYY-MM-DD）。計量が無ければ null"),
+            _field("active", "プリンターで使用中なら true"),
+            _field("archived", "使い切りなら true"),
+            _field("memo", "メモ（印刷温度・乾燥条件・型番など）。無ければ空文字"),
+        ],
+    },
 ]
 
 CATALOG: Dict[str, Any] = {"version": 1, "sources": SOURCES}
@@ -187,7 +223,8 @@ TABLE_EXPOSURE: Dict[str, Dict[str, Any]] = {
     "kepco_hourly_usage": {"hidden": "時間別電力は AIDE の専用の道具がある"},
     "utility_bills": {"hidden": "請求は AIDE の専用の道具がある"},
     "utility_bill_imports": {"hidden": "請求の取込元の記録。メールの識別子を含み、生活情報ではない"},
-    "app_settings": {"hidden": "アプリ・画面の表示の設定と内部の状態。位置や通知先にあたる値を含みうる"},
+    # 表示の設定・位置・通知先にあたる値も同居する。出すのはフィラメント在庫のキー（`filament_spools`）だけ
+    "app_settings": {"expose": ["filament_spools"]},
 }
 
 
@@ -259,7 +296,7 @@ def parse_query(body: Any) -> Tuple[str, Dict[str, Any], int]:
         param = known.get(key)
         if param is None:
             raise _bad("目録に無い条件があります")
-        if not isinstance(value, str):
+        if not isinstance(value, bool if param["type"] == "boolean" else str):
             raise _bad(f"条件 {key} の型が違います")
         if "enum" in param and value not in param["enum"]:
             raise _bad(f"条件 {key} の値が違います")
@@ -554,6 +591,32 @@ def _light_items(
     return items
 
 
+def _filament_items(db: Optional[Session], params: Dict[str, Any]) -> List[Dict[str, Any]]:
+    # 残量は画面と同じ `filament.build_payload()`（`compute_remaining()`）の値をそのまま使う
+    spools = filament.build_payload(filament.get_document(db))["spools"]
+    spools.sort(key=lambda spool: (spool["archived"], not spool["active"]))
+    material = params.get("material")
+    return [
+        {
+            "name": spool["name"],
+            "material": spool["material"],
+            "color": spool["color"],
+            "purchasedOn": spool["purchased_on"],
+            "netG": spool["net_g"],
+            "remainingG": spool["remaining_g"],
+            "remainingPercent": spool["percent"],
+            "level": spool["level"],
+            "lastWeighedOn": spool["base"]["date"],
+            "active": spool["active"],
+            "archived": spool["archived"],
+            "memo": spool["memo"],
+        }
+        for spool in spools
+        if (params.get("includeArchived") or not spool["archived"])
+        and (material is None or spool["material"] == material)
+    ]
+
+
 def run_query(
     body: Any,
     db: Optional[Session],
@@ -572,6 +635,7 @@ def run_query(
         "aircon_history": lambda: _aircon_items(db, params, now.date()),
         "daily_energy": lambda: _energy_items(db, params, now.date()),
         "light_history": lambda: _light_items(db, params, now, load_light),
+        "filament_spools": lambda: _filament_items(db, params),
     }
     items = builders[source]()
     fields = [
