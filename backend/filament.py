@@ -41,6 +41,10 @@ DB_MOCK のときは `data/filament.json` へ書く（本番は `app_settings`�
 
 使用量の履歴は各スプール直近 `MAX_USAGES` 件まで。溢れたときは、計量に含まれていて
 残量に影響しない古い記録から落とし、それでも溢れるなら追加を断る（残量が狂うため）。
+
+**全体の大きさにも上限がある**（`MAX_DOCUMENT_BYTES`・列が TEXT）。件数の上限内でも履歴と
+メモで超えうるので、書き込み前に `_fit_to_limit()` が同じ考え方で古い記録を落とし、
+それでも収まらなければ保存を断る。
 """
 
 from __future__ import annotations
@@ -82,6 +86,12 @@ MAX_NAME_LENGTH = 60
 MAX_NOTE_LENGTH = 60
 #: スプールのメモ（印刷温度・乾燥条件・型番など）。使用量の記録の `note` より長い
 MAX_MEMO_LENGTH = 500
+
+#: 保存する JSON の上限（UTF-8のバイト数）。`app_settings.setting_value` は TEXT で、超えると
+#: 保存に失敗するか、DBの設定によっては途中で切れて在庫全体が読めなくなる
+MAX_DOCUMENT_BYTES = 65535
+#: 大きさを詰めるときも残す、1本あたりの新しい計量の件数。直前の計量を取り消せるように2件
+KEPT_WEIGHINGS = 2
 
 #: 重さの範囲（g）。超えるのは入力の桁間違いとして弾く
 MAX_NET_G = 10000.0
@@ -404,6 +414,53 @@ def build_payload(
     }
 
 
+# --- 大きさの上限 -------------------------------------------------------------
+
+
+def _serialize(document: Dict[str, Any]) -> str:
+    return json.dumps(document, ensure_ascii=False)
+
+
+def _document_bytes(document: Dict[str, Any]) -> int:
+    return len(_serialize(document).encode("utf-8"))
+
+
+def _record_ids(document: Dict[str, Any]) -> set:
+    return {
+        entry["id"]
+        for spool in document["spools"]
+        for entry in [*spool["usages"], *spool["weighings"]]
+    }
+
+
+def _fit_to_limit(document: Dict[str, Any], existing_ids: set) -> None:
+    """上限を超えるときは、残量に効かない古い記録から落とす。収まらなければ保存を断る。
+
+    落とすのは、基準の計量より前の使用量と、新しい `KEPT_WEIGHINGS` 件より前の計量だけ。
+    `existing_ids` に無い記録（今回の操作で足したもの）は落とさない（入れた直後に消えるため）。
+    """
+    size = _document_bytes(document)
+    if size <= MAX_DOCUMENT_BYTES:
+        return
+
+    candidates = []
+    for spool in document["spools"]:
+        weighing = latest_weighing(spool)
+        droppable = [("usages", item) for item in spool["usages"] if not is_counted(item, weighing)]
+        droppable += [("weighings", item) for item in spool["weighings"][:-KEPT_WEIGHINGS]]
+        candidates += [(spool, key, item) for key, item in droppable if item["id"] in existing_ids]
+    candidates.sort(key=lambda entry: (entry[2]["date"], entry[2]["recorded_at"]))
+
+    for spool, key, item in candidates:
+        spool[key].remove(item)
+        size = _document_bytes(document)
+        if size <= MAX_DOCUMENT_BYTES:
+            return
+    raise FilamentError(
+        "在庫の記録が保存できる大きさを超えます。長いメモを短くするか、使わないスプールや使用量の記録を削除してください"
+    )
+
+
 # --- 保存先 -------------------------------------------------------------------
 
 
@@ -471,8 +528,11 @@ def _update(
 
     def apply(raw: Any) -> Dict[str, Any]:
         document = normalize_document(raw)
+        existing_ids = _record_ids(document)
         mutate(document)
-        return normalize_document(document)
+        document = normalize_document(document)
+        _fit_to_limit(document, existing_ids)
+        return document
 
     if database.DB_MOCK or db is None:
         return atomic_json.update_json(FILE_PATH, None, apply)
@@ -481,7 +541,7 @@ def _update(
         try:
             row = _lock_row(db)
             document = apply(_parse_row(row))
-            row.setting_value = json.dumps(document, ensure_ascii=False)
+            row.setting_value = _serialize(document)
             db.commit()
             return document
         except BaseException:
@@ -780,6 +840,7 @@ def record_auto_usage(
     - `"no_active_spool"` — 使用中のスプールが無い。引く先が決まらないので何もしない
     - `"too_many_usages"` — 使用量の記録が上限で、効いている記録を落とせない
     - `"invalid"` — 使用量が範囲外
+    - `"storage_full"` — 在庫全体が保存の上限で、落とせる古い記録も無い
 
     **使用中のスプールは書き込みの排他区間の中で決める。** 読んでから選ぶと、そのあいだに
     使用中が切り替わって別のスプールから引く。
@@ -818,7 +879,10 @@ def record_auto_usage(
         except FilamentError:
             outcome = "too_many_usages"
 
-    _update(db, mutate)
+    try:
+        _update(db, mutate)
+    except FilamentError:
+        return "storage_full"
     return outcome
 
 
