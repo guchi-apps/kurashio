@@ -14,6 +14,7 @@ export function makeSpool(overrides: Partial<FilamentSpool> = {}): FilamentSpool
     net_g: 1000,
     tare_g: 152,
     archived: false,
+    memo: "",
     active: true,
     remaining_g: 391,
     percent: 39,

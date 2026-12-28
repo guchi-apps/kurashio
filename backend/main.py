@@ -361,6 +361,8 @@ class FilamentSpoolCreate(BaseModel):
     tare_g: Optional[float] = None
     #: 使いかけを登録するときの、いまの全体重量（g）。最初の計量として記録する
     current_gross_g: Optional[float] = None
+    #: 自由記述のメモ（印刷温度・乾燥条件・型番など）
+    memo: Optional[str] = None
 
 
 class FilamentSpoolUpdate(BaseModel):
@@ -373,6 +375,7 @@ class FilamentSpoolUpdate(BaseModel):
     net_g: Optional[float] = None
     tare_g: Optional[float] = None
     archived: Optional[bool] = None
+    memo: Optional[str] = None
 
 
 class FilamentActiveRequest(BaseModel):

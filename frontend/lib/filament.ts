@@ -66,6 +66,8 @@ export interface FilamentSpool {
   /** 空スプールの重さ（g）。未設定だと計量できない */
   tare_g: number | null;
   archived: boolean;
+  /** 自由記述のメモ（印刷温度・乾燥条件・型番など）。無ければ空文字 */
+  memo: string;
   active: boolean;
   remaining_g: number;
   /** 0〜100 */
@@ -101,13 +103,14 @@ export interface FilamentSpoolInput {
   tare_g: number | null;
   /** 使いかけを登録するときの、いまの全体重量 */
   current_gross_g?: number | null;
+  memo: string;
 }
 
 /** 既存のスプールを直すときに送る形（送った項目だけが変わる） */
 export type FilamentSpoolPatch = Partial<
   Pick<
     FilamentSpoolInput,
-    "name" | "material" | "color" | "purchased_on" | "net_g" | "tare_g"
+    "name" | "material" | "color" | "purchased_on" | "net_g" | "tare_g" | "memo"
   > & { archived: boolean }
 >;
 
@@ -116,6 +119,8 @@ export const MAX_NET_G = 10000;
 export const MAX_TARE_G = 2000;
 export const MAX_GROSS_G = 12000;
 export const MAX_USAGE_G = 5000;
+/** `backend/filament.py` の `MAX_MEMO_LENGTH` と揃える */
+export const MAX_MEMO_LENGTH = 500;
 
 /** 色を選ぶときの候補。よく使う色だけを並べ、それ以外は色選択で決める */
 export const FILAMENT_COLOR_PRESETS: { name: string; color: string }[] = [

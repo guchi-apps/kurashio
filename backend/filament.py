@@ -80,6 +80,8 @@ MAX_USAGES = 200
 MAX_WEIGHINGS = 30
 MAX_NAME_LENGTH = 60
 MAX_NOTE_LENGTH = 60
+#: スプールのメモ（印刷温度・乾燥条件・型番など）。使用量の記録の `note` より長い
+MAX_MEMO_LENGTH = 500
 
 #: 重さの範囲（g）。超えるのは入力の桁間違いとして弾く
 MAX_NET_G = 10000.0
@@ -117,6 +119,13 @@ def _clean_text(value: Any, limit: int) -> str:
     if not isinstance(value, str):
         return ""
     return " ".join(unicodedata.normalize("NFKC", value).split())[:limit]
+
+
+def _clean_memo(value: Any) -> str:
+    """自由記述のメモ。改行は残し、`℃` などの表記も変えない（NFKCをかけない）。"""
+    if not isinstance(value, str):
+        return ""
+    return value.replace("\r\n", "\n").replace("\r", "\n").strip()[:MAX_MEMO_LENGTH]
 
 
 def _number(value: Any, low: float, high: float) -> Optional[float]:
@@ -248,6 +257,7 @@ def _normalize_spool(raw: Any, used_ids: set) -> Optional[Dict[str, Any]]:
         "net_g": net if net is not None else DEFAULT_NET_G,
         "tare_g": _number(raw.get("tare_g"), 0, MAX_TARE_G),
         "archived": bool(raw.get("archived")),
+        "memo": _clean_memo(raw.get("memo")),
         "weighings": _normalize_weighings(raw.get("weighings")),
         "usages": _normalize_usages(raw.get("usages")),
     }
@@ -364,6 +374,7 @@ def build_spool_view(spool: Dict[str, Any], *, active: bool) -> Dict[str, Any]:
         "net_g": spool["net_g"],
         "tare_g": spool["tare_g"],
         "archived": spool["archived"],
+        "memo": spool["memo"],
         "active": active,
         **computed,
         "weighings": weighings,
@@ -567,6 +578,7 @@ def add_spool(
             "net_g": net,
             "tare_g": tare,
             "archived": False,
+            "memo": _clean_memo(fields.get("memo")),
             "weighings": weighings,
             "usages": [],
         }
@@ -584,7 +596,7 @@ def update_spool(
     *,
     today: Optional[datetime.date] = None,
 ) -> Dict[str, Any]:
-    """名前・素材・色・購入日・初期量・空スプールの重さ・使い切りを直す（送られた項目だけ）。
+    """名前・素材・色・購入日・初期量・空スプールの重さ・メモ・使い切りを直す（送られた項目だけ）。
 
     使い切り（`archived`）にしたスプールは使用中から外す。
     """
@@ -618,6 +630,8 @@ def update_spool(
                 if tare is None:
                     raise FilamentError(f"空スプールの重さは0〜{int(MAX_TARE_G)}gで入力してください")
                 spool["tare_g"] = tare
+        if "memo" in fields:
+            spool["memo"] = _clean_memo(fields["memo"])
         if "archived" in fields:
             spool["archived"] = bool(fields["archived"])
             if spool["archived"] and document["active_id"] == spool["id"]:

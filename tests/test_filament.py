@@ -715,3 +715,27 @@ def test_auto_usage_refuses_when_no_record_can_be_dropped(store, monkeypatch):
 
     assert _auto() == "too_many_usages"
     assert len(filament.get_document()["spools"][0]["usages"]) == 2
+
+
+# --- メモ（#938） -------------------------------------------------------------
+
+
+def test_memo_is_saved_and_updated_with_newlines(store):
+    document = add(memo="  ノズル200℃\r\n乾燥50℃ 4時間  ")
+    spool_id = document["spools"][0]["id"]
+    assert document["spools"][0]["memo"] == "ノズル200℃\n乾燥50℃ 4時間"
+
+    updated = filament.update_spool(spool_id, {"name": "改名"})
+    assert updated["spools"][0]["memo"] == "ノズル200℃\n乾燥50℃ 4時間"
+
+    cleared = filament.update_spool(spool_id, {"memo": None})
+    assert cleared["spools"][0]["memo"] == ""
+
+
+def test_memo_is_truncated_and_old_spools_read_as_empty():
+    document = filament.normalize_document(
+        {"spools": [spool(memo="あ" * 600), {"id": "old", "name": "メモの無い記録"}]}
+    )
+
+    assert len(document["spools"][0]["memo"]) == filament.MAX_MEMO_LENGTH
+    assert document["spools"][1]["memo"] == ""
