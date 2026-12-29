@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.7.0",
+    date: "2026-12-29",
+    changes: [
+      "ホームの島に、趣味の話から生まれた飾りを最大3つまで表示できるようになりました。島の設定シートから、飾りの確認としまう・戻すなどの操作ができます。あわせて、フィラメント在庫まわりと消費電力の詳細画面の細かな不具合を修正しました。",
+    ],
+  },
+  {
     version: "5.6.0",
     date: "2026-12-29",
     changes: [
