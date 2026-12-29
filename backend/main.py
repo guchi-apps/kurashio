@@ -1855,7 +1855,22 @@ def update_aircon_unit_name(
 
 @app.get("/api/ui-settings")
 def get_ui_settings(db: Session = Depends(database.get_db), _: dict = Depends(get_current_user)):
-    return ui_settings.get_settings(db)
+    return _with_canonical_island_sources(ui_settings.get_settings(db), db)
+
+
+def _with_canonical_island_sources(settings: Dict[str, Any], db: Session) -> Dict[str, Any]:
+    """島の家電の取得元を、まとめた先（#768）へ読み替えて返す（#955）。保存値は書き換えない。"""
+    appliances = settings.get(ui_settings.SETTING_ISLAND_APPLIANCES)
+    if not appliances:
+        return settings
+    document = energy_links.get_document(db)
+    return {
+        **settings,
+        ui_settings.SETTING_ISLAND_APPLIANCES: {
+            kind: {**entry, "source": energy_links.resolve(document, entry["source"])}
+            for kind, entry in appliances.items()
+        },
+    }
 
 
 @app.put("/api/ui-settings")
@@ -1865,7 +1880,7 @@ def update_ui_settings(
     _: dict = Depends(get_current_user),
 ):
     updates = body.model_dump(exclude_unset=True)
-    return ui_settings.save_settings(updates, db=db)
+    return _with_canonical_island_sources(ui_settings.save_settings(updates, db=db), db)
 
 @app.post("/api/sensor")
 def create_sensor_data(
