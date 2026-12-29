@@ -32,7 +32,7 @@ SwiftUI + WKWebView の薄い殻です（#526）。**画面と機能はすべて
 | `frontend/`・`backend/` のみ | 不要 | main へのマージで自動デプロイ。アプリは次に開いたとき（10分ごとの更新チェック #277）に反映 | なし |
 | `frontend/lib/native-app.ts`・`widget-sensors.ts` など Swift と形を共有するファイル | 不要（ただし Swift 側と揃っているか確認） | CI が `check-consistency.mjs` で戻り先スキーム・ブリッジ名などを照合。develop→main のPRに確認コメント | 形（メッセージ・スナップショットの項目）を変えたなら Swift 側も直す |
 | `ios/` の Swift・pbxproj・アイコン | **要る** | CI が共有 Swift の一致・pbxproj の整合を照合。develop→main のPRに「更新が必要」のコメント。**main のデプロイ後に TestFlight へ自動配布**（下の「TestFlight への自動配布」） | TestFlight アプリで更新（開発ビルドなら下の「入れ直し」を1コマンド実行） |
-| 版番号（`MARKETING_VERSION`） | 不要（次に入れ直すときに反映） | リリースのバンプPRが `sync-version.mjs` で同期（#535） | なし |
+| 版番号（`MARKETING_VERSION`） | 不要（次に入れ直すときに反映） | `release-flow-version.yml` の版上げコミットが `sync-version.mjs` で同期（#535） | なし |
 
 **いつ入れ直すか: Web側が main へデプロイされた後に、`main` から。** 殻は本番URLを開くので、
 Web側と対になる変更（新しいブリッジのメッセージなど）は Web が先に本番へ出ていないと噛み合わない。
