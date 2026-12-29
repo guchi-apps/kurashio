@@ -110,7 +110,7 @@ export function LightHistorySection({ history, visibleDomain }: LightHistorySect
         <p className="pt-2 text-[11px] text-muted-foreground">他 {hiddenCount} 件</p>
       ) : null}
 
-      <div className="mt-3 flex items-start gap-2.5 rounded-[14px] bg-muted px-3.5 py-2.5">
+      <div className="mt-3 flex items-start gap-2.5 rounded-xl bg-muted px-3.5 py-2.5">
         <Lightbulb
           className="size-4 shrink-0 text-muted-foreground"
           strokeWidth={1.75}

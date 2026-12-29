@@ -299,7 +299,7 @@ export function RoomView() {
         </header>
 
         <div className="flex flex-col gap-4 lg:flex-row">
-          <div className="relative h-[340px] md:h-[460px] shrink-0 overflow-hidden rounded-[20px] bg-card shadow-sm lg:h-[560px] lg:min-w-0 lg:flex-1">
+          <div className="relative h-[340px] md:h-[460px] shrink-0 overflow-hidden rounded-xl bg-card shadow-sm lg:h-[560px] lg:min-w-0 lg:flex-1">
             {loading ? (
               <RoomStageMessage>部屋を組み立てています…</RoomStageMessage>
             ) : failed ? (

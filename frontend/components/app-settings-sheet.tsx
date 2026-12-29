@@ -41,7 +41,7 @@ export function AppSettingsSheet({
         role="dialog"
         aria-modal="true"
         aria-label="設定"
-        className="w-full max-w-md overflow-hidden rounded-[20px] bg-card shadow-lg"
+        className="w-full max-w-md overflow-hidden rounded-xl bg-card shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b px-5 py-4">

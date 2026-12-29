@@ -85,7 +85,7 @@ function CardShell({
     <button
       type="button"
       onClick={onClick}
-      className="device-card gap-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="device-card gap-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
     >
       {head}
       {children}
@@ -199,11 +199,10 @@ export function BillCard({ summary, loading, error, onOpenDetail }: BillCardProp
   return (
     <CardShell onClick={onOpenDetail} billingMonth={latest.billing_month}>
       <div
-        className="flex items-baseline gap-2.5 rounded-2xl px-3.5 py-2.5"
-        style={{ backgroundColor: "var(--energy-surface)" }}
+        className="flex items-baseline gap-2"
       >
         <span className="text-[12px] text-muted-foreground">電気</span>
-        <span className="text-[27px] font-bold leading-none tracking-tight tabular-nums">
+        <span className="pixel-num text-[27px] leading-none">
           {formatBillAmount(latest.electricity?.amount_yen)}
         </span>
         <span className="text-[13px] font-bold text-muted-foreground">円</span>
@@ -238,7 +237,7 @@ export function BillCard({ summary, loading, error, onOpenDetail }: BillCardProp
         />
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12px] text-muted-foreground tabular-nums">
+      <div className="flex items-center justify-between gap-2 border-t-2 border-dotted pt-2.5 text-[12px] text-muted-foreground tabular-nums">
         <span>
           合計{" "}
           <b className="text-[13px] font-bold text-foreground">

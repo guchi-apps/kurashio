@@ -179,10 +179,10 @@ export function RemoteCard({ buttons, loading, error, aircon }: RemoteCardProps)
                       onClick={() => void press(button.id)}
                       disabled={sending}
                       className={cn(
-                        "flex min-h-12 items-center justify-center gap-1.5 rounded-[14px] bg-secondary px-2 py-1.5 text-sm font-bold text-foreground transition-colors",
-                        "hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                        "pixel-corner flex min-h-12 items-center justify-center gap-1.5 bg-primary px-2 py-1.5 text-sm font-bold text-primary-foreground transition-colors",
+                        "hover:bg-primary/90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary-foreground",
                         status === "sending" && "cursor-progress opacity-55",
-                        status === "sent" && "bg-primary/15",
+                        status === "sent" && "bg-primary/20 text-foreground",
                         status === "failed" && "bg-destructive/10 text-destructive",
                         sending && !active && "opacity-40"
                       )}
@@ -207,7 +207,7 @@ export function RemoteCard({ buttons, loading, error, aircon }: RemoteCardProps)
           className={cn(
             "flex flex-col gap-2",
             // 赤外線のボタンとは押したときの結果が違うので、区切り線をはさむ
-            hasGroups ? "mt-3.5 border-t pt-3.5" : "mt-3"
+            hasGroups ? "mt-3.5 border-t-2 border-dotted pt-3.5" : "mt-3"
           )}
         >
           {aircon.title.trim() !== AIRCON_GROUP_NAME && (
@@ -219,7 +219,7 @@ export function RemoteCard({ buttons, loading, error, aircon }: RemoteCardProps)
             type="button"
             onClick={aircon.onOpen}
             className={cn(
-              "flex min-h-12 items-center gap-2.5 rounded-[14px] bg-secondary px-3 py-2 text-left transition-colors",
+              "flex min-h-12 items-center gap-2.5 rounded-xl bg-secondary px-3 py-2 text-left transition-colors",
               "hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             )}
           >

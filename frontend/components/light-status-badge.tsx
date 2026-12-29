@@ -49,7 +49,7 @@ export function LightStatusStrip({ result }: LightStatusBadgeProps) {
   return (
     <section className="px-5 pt-2.5">
       <div
-        className={`flex items-center gap-2.5 rounded-[14px] px-3.5 py-2.5 ${
+        className={`flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 ${
           isOn ? "" : "bg-muted"
         }`}
         style={isOn ? { backgroundColor: LIT_SURFACE } : undefined}

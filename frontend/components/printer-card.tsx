@@ -203,7 +203,7 @@ function JobFilamentUse({
   return (
     <div
       className={cn(
-        "mt-3 flex items-center gap-2.5 rounded-[14px] px-3 py-2.5",
+        "mt-3 flex items-center gap-2.5 rounded-xl px-3 py-2.5",
         "bg-[color-mix(in_srgb,var(--jc)_10%,var(--muted))]",
         JOB_FILAMENT_TONE_CLASSES[view.tone]
       )}
@@ -235,7 +235,7 @@ function ErrorAlert({ snapshot }: { snapshot: BambuSnapshot }) {
   const errors = collectBambuErrors(snapshot);
   if (errors.length === 0) return null;
   return (
-    <div className="mt-3 rounded-[14px] bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed">
+    <div className="mt-3 rounded-xl bg-destructive/10 px-3 py-2.5 text-[13px] leading-relaxed">
       <b className="text-destructive">エラー</b>
       {errors.map((item) => (
         <p key={item.code}>
@@ -365,7 +365,7 @@ function LastKnown({
 }) {
   if (!snapshot) return null;
   return (
-    <div className="mt-3 rounded-[14px] bg-muted px-3 py-2.5 text-[12.5px] leading-relaxed text-muted-foreground">
+    <div className="mt-3 rounded-xl bg-muted px-3 py-2.5 text-[12.5px] leading-relaxed text-muted-foreground">
       <span className="mb-0.5 block text-[11px] tracking-wide">
         最後に確認した状態
         {at ? <span className="ml-2">{at}</span> : null}

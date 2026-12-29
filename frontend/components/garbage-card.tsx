@@ -146,7 +146,7 @@ export function GarbageCard({ schedule, loading, error }: GarbageCardProps) {
           </div>
 
           {categoryRows.length > 0 && (
-            <div className="border-t border-border pt-3">
+            <div className="border-t-2 border-dotted border-border pt-3">
               <p className="mb-2 text-[11px] tracking-wider text-muted-foreground">
                 品目ごとの次の収集
               </p>
@@ -154,7 +154,7 @@ export function GarbageCard({ schedule, loading, error }: GarbageCardProps) {
                 {categoryRows.map((entry) => (
                   <div
                     key={entry.id}
-                    className="flex items-baseline gap-2 border-t border-border py-1 text-sm first:border-t-0"
+                    className="flex items-baseline gap-2 border-t-2 border-dotted border-border py-1 text-sm first:border-t-0"
                   >
                     <span
                       className="size-2 shrink-0 translate-y-[-1px] rounded-[2px]"

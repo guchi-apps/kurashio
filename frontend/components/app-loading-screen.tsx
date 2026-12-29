@@ -12,7 +12,7 @@ export function AppLoadingScreen({ label = "読み込み中" }: { label?: string
         role="progressbar"
         aria-label={label}
       >
-        <div className="app-progress-sweep h-full w-[42%] rounded-full bg-[#2ecc71]" />
+        <div className="app-progress-sweep h-full w-[42%] rounded-full bg-primary" />
       </div>
       <p className="text-[13px] tracking-wide text-muted-foreground">{label}</p>
     </AppEntryScreen>
