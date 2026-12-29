@@ -209,9 +209,9 @@ open ios/Kurashio.xcodeproj
 ### バージョンの同期（`MARKETING_VERSION`）
 
 **`ios/Kurashio.xcodeproj/project.pbxproj` の `MARKETING_VERSION` は `frontend/package.json` の
-`version` と常に一致させる**（#535）。手作業では揃え続けられないため、`release-develop-to-main.yml`
-のバンプPR作成時に `node ios/scripts/sync-version.mjs` を自動実行しており、`develop` にマージされた
-時点で両者は一致している。**Mac miniでのビルド前に手で同期する必要はない**（`git pull` すれば
+`version` と常に一致させる**（#535）。手作業では揃え続けられないため、`release-flow-version.yml`
+が公開時の版上げコミットで `node ios/scripts/sync-version.mjs` を自動実行しており、その版が
+`develop` へ戻った時点で両者は一致している。**Mac miniでのビルド前に手で同期する必要はない**（`git pull` すれば
 最新の値が入っている）。
 
 ローカルで値がずれていないかを確かめたい・手元だけで直したいときは、リポジトリルートから

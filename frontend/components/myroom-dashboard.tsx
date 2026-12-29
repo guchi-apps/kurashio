@@ -1709,6 +1709,10 @@ export function MyRoomDashboard() {
           onSourceNamesSaved={() => {
             void refreshEnergyBreakdown();
           }}
+          onSourceLinksChanged={() => {
+            void refreshEnergyBreakdown();
+            void reloadUiSettings();
+          }}
         />
       )}
 
