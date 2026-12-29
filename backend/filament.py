@@ -39,8 +39,10 @@ DB_MOCK のときは `data/filament.json` へ書く（本番は `app_settings`�
 入っているので、別のスプールへの操作同士でも起きる。DB_MOCK は `atomic_json.update_json`、
 本番は行ロック（`SELECT ... FOR UPDATE`）とプロセス内のロックで囲む。
 
-使用量の履歴は各スプール直近 `MAX_USAGES` 件まで。溢れたときは、計量に含まれていて
-残量に影響しない古い記録から落とし、それでも溢れるなら追加を断る（残量が狂うため）。
+使用量の履歴は各スプール直近 `MAX_USAGES` 件まで。溢れたときは、**直前の計量**に含まれている
+古い記録から落とし、それでも溢れるなら追加を断る（残量が狂うため）。基準の計量ではなく直前の
+計量で切るのは、直近の計量を取り消して基準が1つ戻っても残量が合うようにするため（#949）。
+計量が1件だけのスプールは、取り消すと初期量が基準になるので何も落とさない（もう一度量れば落とせる）。
 
 **全体の大きさにも上限がある**（`MAX_DOCUMENT_BYTES`・列が TEXT）。件数の上限内でも履歴と
 メモで超えうるので、書き込み前に `_fit_to_limit()` が同じ考え方で古い記録を落とし、
@@ -320,6 +322,18 @@ def is_counted(usage: Dict[str, Any], weighing: Optional[Dict[str, Any]]) -> boo
     return (usage["date"], usage["recorded_at"]) >= (weighing["date"], weighing["recorded_at"])
 
 
+def is_droppable_usage(spool: Dict[str, Any], usage: Dict[str, Any]) -> bool:
+    """上限に収めるために落としてよい使用量か。直前の計量にすでに含まれているものだけ。
+
+    直近の計量を取り消すと基準が直前の計量へ戻るので、2つの計量の間の使用量は残す。
+    直前の計量が無ければ（取り消すと初期量が基準になる）、どれも落とさない。
+    """
+    if latest_weighing(spool) is None or len(spool["weighings"]) < 2:
+        return False
+    previous = sorted(spool["weighings"], key=lambda entry: (entry["date"], entry["recorded_at"]))[-2]
+    return not is_counted(usage, previous)
+
+
 def weighing_net_g(spool: Dict[str, Any], weighing: Dict[str, Any]) -> float:
     """計量した全体重量から空スプールを引いた、その時点のフィラメント量。0を下回らない。"""
     return max(round(weighing["gross_g"] - (spool.get("tare_g") or 0.0), 1), 0.0)
@@ -436,7 +450,7 @@ def _record_ids(document: Dict[str, Any]) -> set:
 def _fit_to_limit(document: Dict[str, Any], existing_ids: set) -> None:
     """上限を超えるときは、残量に効かない古い記録から落とす。収まらなければ保存を断る。
 
-    落とすのは、基準の計量より前の使用量と、新しい `KEPT_WEIGHINGS` 件より前の計量だけ。
+    落とすのは、直前の計量より前の使用量（`is_droppable_usage()`）と、新しい `KEPT_WEIGHINGS` 件より前の計量だけ。
     `existing_ids` に無い記録（今回の操作で足したもの）は落とさない（入れた直後に消えるため）。
     """
     size = _document_bytes(document)
@@ -445,8 +459,7 @@ def _fit_to_limit(document: Dict[str, Any], existing_ids: set) -> None:
 
     candidates = []
     for spool in document["spools"]:
-        weighing = latest_weighing(spool)
-        droppable = [("usages", item) for item in spool["usages"] if not is_counted(item, weighing)]
+        droppable = [("usages", item) for item in spool["usages"] if is_droppable_usage(spool, item)]
         droppable += [("weighings", item) for item in spool["weighings"][:-KEPT_WEIGHINGS]]
         candidates += [(spool, key, item) for key, item in droppable if item["id"] in existing_ids]
     candidates.sort(key=lambda entry: (entry[2]["date"], entry[2]["recorded_at"]))
@@ -808,9 +821,8 @@ def _usage_entry(
 def _append_usage(spool: Dict[str, Any], entry: Dict[str, Any]) -> None:
     usages = [*spool["usages"], entry]
     if len(usages) > MAX_USAGES:
-        # 計量に含まれていて残量に効かない古い記録から落とす。効く記録は落とせない
-        weighing = latest_weighing(spool)
-        droppable = [item for item in usages if not is_counted(item, weighing)]
+        # 直前の計量に含まれている古い記録から落とす。残量に効きうる記録は落とせない
+        droppable = [item for item in usages if is_droppable_usage(spool, item)]
         overflow = len(usages) - MAX_USAGES
         if len(droppable) < overflow:
             raise FilamentError("使用量の記録が多すぎます。いちど計量して基準を取り直してください")

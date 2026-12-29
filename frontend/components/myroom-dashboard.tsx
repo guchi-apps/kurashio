@@ -298,6 +298,8 @@ export function MyRoomDashboard() {
   const uiSettingsLoadedRef = useRef(false);
   const [layoutReady, setLayoutReady] = useState(false);
   const [dashboardDataLoaded, setDashboardDataLoaded] = useState(false);
+  // 前回データの先出しでは立てない。島の「読み込めませんでした」の判定に使う（#949）
+  const [dashboardFetched, setDashboardFetched] = useState(false);
   const [latestLoadStatusByDevice, setLatestLoadStatusByDevice] = useState<
     Record<number, DeviceDataLoadStatus>
   >({});
@@ -534,6 +536,7 @@ export function MyRoomDashboard() {
     if (!isAuthenticated) {
       setLayoutReady(false);
       setDashboardDataLoaded(false);
+      setDashboardFetched(false);
       return;
     }
 
@@ -749,6 +752,7 @@ export function MyRoomDashboard() {
         }
       } finally {
         setDashboardDataLoaded(true);
+        setDashboardFetched(true);
         setRefreshing(false);
         if (showChartLoading) setChartLoading(false);
       }
@@ -1274,6 +1278,7 @@ export function MyRoomDashboard() {
           days={island?.days ?? null}
           readings={islandReadings}
           loaded={dashboardDataLoaded}
+          fetched={dashboardFetched}
           lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
           statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
           onOpenSensor={openDevicePanel}

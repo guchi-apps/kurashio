@@ -494,7 +494,8 @@ Web側の分岐は `frontend/lib/native-app.ts` の `isNativeApp()`
 - **`html` と `body` の背景をヘッダー色（`--header-band`）にする。** 本文の灰色は内側の div が塗る。
   `global-error.tsx` の body は globals.css の既定（本文色）のまま
 - **`theme-color` とマニフェストの `theme_color` も `--header-band` と同じ値。** 色を変えるときは
-  `globals.css` と3か所を揃える（`app/layout.test.tsx` が照合する）
+  `globals.css` と3か所を揃える（`app/layout.test.tsx` が照合する）。iOSアプリの下地 `HeaderBand.colorset` も
+  同じ色にする（`ios/scripts/check-consistency.mjs` が照合する・#949）
 
 **iOSはステータスバーの設定をホーム画面へ追加した時点で読む。** 実機で確かめるときは、ホーム画面から
 削除して追加し直すこと（そのままだと古い設定の見た目が残り、直っていないように見える）。

@@ -154,8 +154,13 @@ export interface IslandHeroProps {
   /** 記録のある日の通算。取れていなければ null（1日目に巻き戻って見えないよう、絵を出さない） */
   days: number | null;
   readings: IslandReadings | null;
-  /** 最初の取得が終わったか */
+  /** 画面に出す内容があるか（前回データの先出しを含む） */
   loaded: boolean;
+  /**
+   * サーバーからの取得が1回は終わったか。前回データに島が入っていないだけのときに
+   * 「読み込めませんでした」と出さないために、`loaded` と分けて持つ（#949）
+   */
+  fetched: boolean;
   lightStatus: LightStatusResult | null;
   /** 「約120分間データなし」など */
   statusNote?: string;
@@ -167,6 +172,7 @@ export function IslandHero({
   days,
   readings,
   loaded,
+  fetched,
   lightStatus,
   statusNote,
   onOpenSensor,
@@ -213,7 +219,7 @@ export function IslandHero({
             {greeting
               ? GREET_MESSAGE
               : days == null
-                ? loaded
+                ? fetched
                   ? "島を読み込めませんでした"
                   : ""
                 : loaded || main
