@@ -17,7 +17,7 @@
 - 旧データ（機器IDなし）は自動では結ばない。利用者が確認して手動で結ぶ
 
 排他: 受信（5分ごと）の自動追記と画面の関連付けが重なるので、保存する操作はすべて `_update()` を通す
-（`filament._update()` と同じ形。`ui_settings.save_settings()` の全キー書き戻しには載せない）。
+（行ロックとプロセス内ロックで囲む。`ui_settings.save_settings()` の全キー書き戻しには載せない）。
 """
 
 from __future__ import annotations

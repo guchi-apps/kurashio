@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import datetime
 import random
 from dotenv import load_dotenv
-from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, island_items, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
+from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bills, energy, energy_links, energy_refetch, garbage, garbage_notify, garbage_notion, island_items, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
 from . import access
 from .auth import get_current_user
 from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_island_write_token, require_internal_kepco_write_token, require_internal_token
@@ -350,53 +350,6 @@ class ApnsUnregisterRequest(BaseModel):
     token: str
 
 
-class FilamentSpoolCreate(BaseModel):
-    """スプールを1本足す（#445）。重さの範囲や日付の検証は `filament.add_spool()` が行う。"""
-
-    name: str
-    material: str = "PLA"
-    color: Optional[str] = None
-    purchased_on: Optional[str] = None
-    #: 初期フィラメント量（g）。省略時は1000
-    net_g: Optional[float] = None
-    #: 空スプールの重さ（g）。計量に必要
-    tare_g: Optional[float] = None
-    #: 使いかけを登録するときの、いまの全体重量（g）。最初の計量として記録する
-    current_gross_g: Optional[float] = None
-    #: 自由記述のメモ（印刷温度・乾燥条件・型番など）
-    memo: Optional[str] = None
-
-
-class FilamentSpoolUpdate(BaseModel):
-    """送られた項目だけを直す（`exclude_unset`）。`tare_g: null` は空スプールの重さを外す。"""
-
-    name: Optional[str] = None
-    material: Optional[str] = None
-    color: Optional[str] = None
-    purchased_on: Optional[str] = None
-    net_g: Optional[float] = None
-    tare_g: Optional[float] = None
-    archived: Optional[bool] = None
-    memo: Optional[str] = None
-
-
-class FilamentActiveRequest(BaseModel):
-    spool_id: Optional[str] = None
-
-
-class FilamentWeighRequest(BaseModel):
-    gross_g: float
-    #: 計量した日（YYYY-MM-DD）。省略時は今日（JST）
-    date: Optional[str] = None
-
-
-class FilamentUsageRequest(BaseModel):
-    grams: float
-    #: 印刷した日（YYYY-MM-DD）。省略時は今日（JST）
-    date: Optional[str] = None
-    note: Optional[str] = None
-
-
 class RemoteConfigButton(BaseModel):
     """登録するボタン1つ。**IDだけ受け取る。**
 
@@ -584,27 +537,6 @@ class ManualWaterBill(BaseModel):
         bills.validate_manual_water(self.billing_month, self.amount_yen, self.usage_m3)
         return self
 
-
-class BambuStatePayload(BaseModel):
-    """`collectors/bambu_to_myroom.py` からの送信（#428）。
-
-    `report` は差分で届く MQTT の `print` を収集側でマージした全状態。プリンターに繋がって
-    いないあいだは `report` を省き、`connected: false` だけを送る（保存済みの状態は残る）。
-    """
-
-    connected: bool
-    last_message_at: Optional[str] = None
-    report: Optional[Dict[str, Any]] = None
-    #: 収集がプリンターSDの3mfから読んだ、いまのジョブの使用量（#454）。読めていないときは省く
-    job_filament: Optional[Dict[str, Any]] = None
-
-    @model_validator(mode="after")
-    def report_is_not_oversized(self):
-        if self.report is not None and len(json.dumps(self.report)) > bambu.MAX_REPORT_BYTES:
-            raise ValueError("report is too large")
-        if self.job_filament is not None and len(json.dumps(self.job_filament)) > 20_000:
-            raise ValueError("job_filament is too large")
-        return self
 
 class AirconData(BaseModel):
     datetime: str
@@ -1171,51 +1103,6 @@ def get_internal_room_state(
     return _build_room_state_payload(db)
 
 
-@app.get("/api/internal/bambu/printer")
-def get_internal_bambu_printer(
-    db: Session = Depends(database.get_db),
-    _: None = Depends(require_internal_token),
-):
-    """Bambu Lab A1 mini の正規化済みの状態を返す、サーバー間参照用の読み取りAPI（#428）。
-
-    現在値（`printer`）は `online` のときだけ入る。収集が止まっている・プリンターに繋がって
-    いないときは `printer` を `null` にし、最後に受け取った値は `lastKnown` へ分ける
-    （古い値を「いま」の値として読ませない）。`connection` が理由で、`ageSeconds` が
-    最後の受信からの経過。**印刷を操作する口はここに足さないこと**（第1段階は読み取りのみ）。
-    """
-    return bambu.build_response(bambu.get_record(db))
-
-
-@app.get("/api/bambu/printer")
-def get_bambu_printer(
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """ダッシュボードの「3Dプリンター」カード用（#436）。
-
-    応答の形は `/api/internal/bambu/printer` と同じ（`bambu.build_response()`）。
-    ユーザーJWTで守るのは、画面から読む経路をサーバー間参照用の内部APIと分けるため
-    （内部APIのトークンをブラウザへ渡さない）。現在値は `online` のときだけ `printer` に入り、
-    収集停止・接続なしのときは `lastKnown` に分かれる。**読み取りだけで、印刷の操作は足さない。**
-    """
-    return bambu.build_response(bambu.get_record(db))
-
-
-@app.post("/api/bambu/printer/ack")
-def acknowledge_bambu_printer(
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """「取り出した」操作（#464）。
-
-    印刷完了・停止のまま次の印刷を始めるまでカードの表示が張り付く問題への対応。現在の状態が
-    完了（finished）・停止（failed）のときだけ確認済みにし、カードの表示を待機中相当へ戻す。
-    新しい印刷が始まれば `bambu.record_state()` が確認状態を自動でリセットする。対象外の状態
-    （印刷中など）で呼ばれても何も変えず、現在の状態をそのまま返す。**印刷の操作ではない。**
-    """
-    return bambu.build_response(bambu.acknowledge_finished(db))
-
-
 @app.get("/api/garbage")
 def get_garbage_schedule(_: dict = Depends(get_current_user)):
     """今日・明日・この先の収集予定。data/garbage.json の定義から計算する。"""
@@ -1314,114 +1201,6 @@ def send_test_apns(_: dict = Depends(get_current_user)):
         raise HTTPException(status_code=503, detail="APNs is not configured")
     result = apns_notify.send_test_push()
     return {"status": "ok", **result}
-
-
-def _filament_response(action):
-    """フィラメントの操作を実行し、入力の誤りは400・対象なしは404で返す。応答は常に最新の一覧。"""
-    try:
-        document = action()
-    except filament.SpoolNotFound as exc:
-        raise HTTPException(status_code=404, detail=str(exc)) from None
-    except filament.FilamentError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from None
-    return filament.build_payload(document)
-
-
-@app.get("/api/filament")
-def get_filament(
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """フィラメントのスプール一覧と、残量（計量と使用量から計算済み）。"""
-    return filament.build_payload(filament.get_document(db))
-
-
-@app.post("/api/filament/spools")
-def create_filament_spool(
-    body: FilamentSpoolCreate,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    return _filament_response(lambda: filament.add_spool(body.model_dump(), db))
-
-
-@app.put("/api/filament/spools/{spool_id}")
-def update_filament_spool(
-    spool_id: str,
-    body: FilamentSpoolUpdate,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    return _filament_response(
-        lambda: filament.update_spool(spool_id, body.model_dump(exclude_unset=True), db)
-    )
-
-
-@app.delete("/api/filament/spools/{spool_id}")
-def delete_filament_spool(
-    spool_id: str,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    return _filament_response(lambda: filament.delete_spool(spool_id, db))
-
-
-@app.put("/api/filament/active")
-def update_filament_active(
-    body: FilamentActiveRequest,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """いま使っているスプールを選ぶ。`spool_id: null` で外す。"""
-    return _filament_response(lambda: filament.set_active(body.spool_id, db))
-
-
-@app.post("/api/filament/spools/{spool_id}/weigh")
-def weigh_filament_spool(
-    spool_id: str,
-    body: FilamentWeighRequest,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """秤で量った全体重量を記録する。以後の残量はこの値が基準になる。"""
-    return _filament_response(
-        lambda: filament.record_weighing(spool_id, body.gross_g, db, date=body.date)
-    )
-
-
-@app.delete("/api/filament/spools/{spool_id}/weigh/{weighing_id}")
-def delete_filament_weighing(
-    spool_id: str,
-    weighing_id: str,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    return _filament_response(lambda: filament.remove_weighing(spool_id, weighing_id, db))
-
-
-@app.post("/api/filament/spools/{spool_id}/usage")
-def record_filament_usage(
-    spool_id: str,
-    body: FilamentUsageRequest,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    """印刷で使った量（スライサーが出すg数）を記録する。"""
-    return _filament_response(
-        lambda: filament.record_usage(
-            spool_id, body.grams, db, date=body.date, note=body.note
-        )
-    )
-
-
-@app.delete("/api/filament/spools/{spool_id}/usage/{usage_id}")
-def delete_filament_usage(
-    spool_id: str,
-    usage_id: str,
-    db: Session = Depends(database.get_db),
-    _: dict = Depends(get_current_user),
-):
-    return _filament_response(lambda: filament.remove_usage(spool_id, usage_id, db))
 
 
 def _remote_button_overrides(db: Session) -> Dict[str, Any]:
@@ -2471,76 +2250,6 @@ def get_internal_kepco_hourly(
         )
     except ValueError as e:
         raise HTTPException(status_code=422, detail=str(e)) from e
-
-
-def _handle_bambu_events(events: List[Any]) -> None:
-    """検出した状態遷移の受け渡し先。**いまはログに出すだけで、Push配信はしない**（#428）。
-
-    AIDE 側（guchi-apps/aide#378）との役割分担が決まったら、ここから
-    `notify_events.dispatch_push_event()` へ渡す。
-    """
-    for event in events:
-        logger.info("Bambu event: kind=%s title=%s", event.kind, event.title)
-
-
-def _apply_bambu_filament_usage(usage: Dict[str, Any], db: Session) -> str:
-    """造形の完了・停止で検出した使用量を、使用中のスプールへ引く（#454）。
-
-    **状態の保存はもう済んでいるので、ここで失敗しても収集への応答は成功のまま返す**
-    （収集は再送するだけで、在庫の失敗を状態の失敗にすると再送のたびに詰まる）。
-    引けなかったときは手入力（既存の使用量の記録）で直せる。
-    """
-    try:
-        result = filament.record_auto_usage(
-            usage["grams"],
-            usage["job_key"],
-            usage["name"],
-            db,
-            estimated=usage["estimated"],
-        )
-    except Exception:
-        logger.exception("Filament: 造形の使用量を記録できませんでした job=%s", usage["name"])
-        return "error"
-    logger.info(
-        "Filament: 造形の使用量 job=%s grams=%s estimated=%s → %s",
-        usage["name"],
-        usage["grams"],
-        usage["estimated"],
-        result,
-    )
-    return result
-
-
-@app.post("/api/bambu/state")
-def create_bambu_state(
-    payload: BambuStatePayload,
-    db: Session = Depends(database.get_db),
-):
-    """Bambu Lab A1 mini の最新の状態を受け取る（サブPCの `bambu_to_myroom.py` から）。
-
-    最新の1件だけを `app_settings` へ上書きする。履歴は持たない。
-
-    **認証は付けていない。** `/api/sensor`・`/api/energy`・`/api/bills` と同じ収集経路の
-    扱いで、付けるかどうかは収集経路全体でまとめて判断する（#249）。
-    """
-    try:
-        _, events, usage = bambu.record_state(
-            connected=payload.connected,
-            report=payload.report,
-            last_message_at=payload.last_message_at,
-            db=db,
-            job_filament=payload.job_filament,
-        )
-    except Exception as e:
-        db.rollback()
-        logger.exception("bambu stateの保存に失敗")
-        raise HTTPException(status_code=500, detail="internal error") from e
-
-    _handle_bambu_events(events)
-    response: Dict[str, Any] = {"status": "ok", "events": [event.kind for event in events]}
-    if usage is not None:
-        response["filament"] = _apply_bambu_filament_usage(usage, db)
-    return response
 
 
 def _internal_bills_kind(kind: str) -> str:
