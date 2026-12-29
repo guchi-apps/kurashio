@@ -76,6 +76,7 @@ def mock_weather(monkeypatch):
             "weather_code": 1,
             "weather_label": "晴れ",
             "weather_icon": "sun",
+            "wind_speed": 3.2,
             # Open-Meteo は timezone=Asia/Tokyo でもオフセットを付けずに返す。
             "observed_at": "2026-08-19T21:00",
         }

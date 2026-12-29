@@ -110,6 +110,8 @@ export interface OutdoorLocationWeather {
   weather_code: number | null;
   weather_label: string | null;
   weather_icon: string | null;
+  /** 風速（m/s）。古いバックエンドと `/api/latest` からの詰め替えでは無い */
+  wind_speed?: number | null;
   observed_at: string | null;
 }
 
@@ -282,13 +284,6 @@ export interface EnergyDayTotal {
 }
 
 /** 消費電力カードが使う集計。`GET /api/energy/breakdown` の戻り */
-/** ホームの島の成長（`GET /api/island`・#944） */
-export interface IslandGrowth {
-  /** センサーの記録がある日の通算。1以上で、減ることはない */
-  days: number;
-  start_date: string;
-}
-
 export interface EnergyBreakdown {
   unit_price: number;
   /** エアコンが先頭、以降は今月の使用量が多い順 */

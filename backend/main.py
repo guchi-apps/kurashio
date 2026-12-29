@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import datetime
 import random
 from dotenv import load_dotenv
-from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, island, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
+from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
 from . import access
 from .auth import get_current_user
 from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_kepco_write_token, require_internal_token
@@ -1585,6 +1585,7 @@ def _outdoor_location_weather_payload(loc: dict, db: Session) -> dict:
         "weather_code": data["weather_code"] if data else None,
         "weather_label": data["weather_label"] if data else None,
         "weather_icon": data["weather_icon"] if data else None,
+        "wind_speed": data.get("wind_speed") if data else None,
         "observed_at": data["observed_at"] if data else None,
     }
 
@@ -1848,12 +1849,6 @@ def update_aircon_unit_name(
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e)) from e
     return unit
-
-
-@app.get("/api/island")
-def get_island(db: Session = Depends(database.get_db), _: dict = Depends(get_current_user)):
-    """ホームの島の成長（記録のある日の通算・#944）。"""
-    return island.get_growth(db, get_now_jst().date())
 
 
 @app.get("/api/ui-settings")
