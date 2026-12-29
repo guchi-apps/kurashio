@@ -2,6 +2,7 @@ import type { ChartColorSettings } from "@/lib/chart-colors";
 import type { DisplayOrderItem } from "@/lib/display-order";
 import type { FilamentPayload } from "@/lib/filament";
 import type { GarbageSchedule } from "@/lib/garbage";
+import type { IslandItem } from "@/lib/island-items";
 import type { RemoteButtons } from "@/lib/remote";
 import type {
   IslandAppliances,
@@ -52,6 +53,8 @@ export interface DashboardSnapshotLife {
   remoteButtons: RemoteButtons | null;
   billSummary: UtilityBillSummary | null;
   filament: FilamentPayload | null;
+  /** 古い控えには無い（#956） */
+  islandItems?: IslandItem[] | null;
   sensorStatuses: SensorDeviceStatus[];
   staleThresholdMinutes: number | null;
 }

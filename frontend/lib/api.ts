@@ -43,6 +43,7 @@ import type {
   FilamentSpoolPatch,
 } from "@/lib/filament";
 import type { GarbageSchedule } from "@/lib/garbage";
+import type { IslandItem } from "@/lib/island-items";
 import type { EnergyRefetch } from "@/lib/energy-refetch";
 import type { TapoCandidates } from "@/lib/tapo-candidates";
 import type {
@@ -633,6 +634,29 @@ export async function acknowledgeBambuPrinter(): Promise<BambuPrinterResponse> {
     throw new Error(body?.detail || `Request failed: ${res.status}`);
   }
   return res.json() as Promise<BambuPrinterResponse>;
+}
+
+/** 島の飾り（#956）。操作は応答に最新の一覧が入る */
+export async function fetchIslandItems(): Promise<IslandItem[]> {
+  return (await fetchJson<{ items: IslandItem[] }>("/api/island-items")).items;
+}
+
+async function sendIslandItem(id: string, init: RequestInit): Promise<IslandItem[]> {
+  const res = await fetchWithAuth(`/api/island-items/${encodeURIComponent(id)}`, init);
+  if (!res.ok) throw new Error(`Request failed: ${res.status}`);
+  return ((await res.json()) as { items: IslandItem[] }).items;
+}
+
+export function setIslandItemOnIsland(id: string, onIsland: boolean): Promise<IslandItem[]> {
+  return sendIslandItem(id, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ on_island: onIsland }),
+  });
+}
+
+export function deleteIslandItem(id: string): Promise<IslandItem[]> {
+  return sendIslandItem(id, { method: "DELETE" });
 }
 
 /** フィラメント在庫。残量は計量と使用量からサーバーが計算して返す（#445） */

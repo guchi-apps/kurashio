@@ -21,6 +21,8 @@ ops-dashboard の `OPS_API_TOKEN`（`requireSessionOrApiToken`）と同じ形。
 - `MYROOM_INTERNAL_KEPCO_WRITE_API_KEY`（共有トークンのみ・環境変数フォールバックなし） … 関西電力の
   時間別kWhの安全取込（`POST /api/internal/energy/kepco-hourly/import`・#823）。既存の値を書き換えず
   `created` / `unchanged` / `conflict` を返す範囲で許している。月次請求のトークンとは別の値にする
+- `MYROOM_INTERNAL_ISLAND_WRITE_API_KEY`（共有トークンのみ・環境変数フォールバックなし） … ホームの島の飾りを
+  1件足すだけの口（`POST /api/internal/island-items`・#956）。既存の飾りの変更・削除は受けない
 - `COLLECTOR_API_KEY` … サブPCの収集専用（消費電力の再取得 `/api/energy/refetch/request`・`/done`・#714）。
   共有トークンは使わず環境変数だけ。既存の2つのキーの用途は広げていない
 
@@ -58,6 +60,8 @@ BILLS_WRITE_SHARED_TOKEN_NAME = "MYROOM_INTERNAL_BILLS_WRITE_API_KEY"
 BILLS_WRITE_ENV_LABEL = BILLS_WRITE_SHARED_TOKEN_NAME
 # 関西電力の時間別kWhの取込専用（#823）。こちらも環境変数フォールバックは持たない
 KEPCO_WRITE_SHARED_TOKEN_NAME = "MYROOM_INTERNAL_KEPCO_WRITE_API_KEY"
+# 島の飾りの追加専用（#956）。こちらも環境変数フォールバックは持たない
+ISLAND_WRITE_SHARED_TOKEN_NAME = "MYROOM_INTERNAL_ISLAND_WRITE_API_KEY"
 
 
 def _read_token(env_var_name: str, shared_token_name: str) -> Optional[str]:
@@ -180,4 +184,18 @@ def require_internal_kepco_write_token(
         authorization,
         KEPCO_WRITE_SHARED_TOKEN_NAME,
         get_shared_token(KEPCO_WRITE_SHARED_TOKEN_NAME) or None,
+    )
+
+
+def require_internal_island_write_token(
+    authorization: Optional[str] = Header(default=None),
+) -> None:
+    """島の飾りの追加向けの依存（共有トークン `MYROOM_INTERNAL_ISLAND_WRITE_API_KEY`・#956）。
+
+    ほかのどのトークンでも通らない。未発行なら 503。
+    """
+    _check_bearer(
+        authorization,
+        ISLAND_WRITE_SHARED_TOKEN_NAME,
+        get_shared_token(ISLAND_WRITE_SHARED_TOKEN_NAME) or None,
     )

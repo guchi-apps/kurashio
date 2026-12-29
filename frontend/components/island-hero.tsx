@@ -16,6 +16,7 @@ import {
   type IslandReadings,
   type IslandSource,
 } from "@/lib/island-status";
+import type { IslandItem } from "@/lib/island-items";
 import type { LightStatusResult } from "@/lib/light-status";
 import { parseDataTimestamp } from "@/lib/offline-cache";
 import {
@@ -30,6 +31,7 @@ import type { IslandAircon, IslandNotice, IslandWeather } from "@/lib/pixel-isla
 const FRAME_MS = 180;
 const GREET_FRAMES = 14;
 const GREET_MESSAGE = "あいさつしてくれてありがとう！";
+const NO_ITEMS: readonly IslandItem[] = [];
 
 /** 島の絵。動くのは画面に見えているあいだだけで、「動きを減らす」設定では1枚の絵にする */
 function IslandCanvas({
@@ -43,6 +45,7 @@ function IslandCanvas({
   lightOn,
   dryer,
   pc,
+  items,
   greeting,
   onGreet,
 }: {
@@ -57,6 +60,7 @@ function IslandCanvas({
   lightOn: boolean;
   dryer: boolean | null;
   pc: boolean | null;
+  items: readonly IslandItem[];
   greeting: boolean;
   onGreet: () => void;
 }) {
@@ -107,6 +111,7 @@ function IslandCanvas({
         aircon,
         dryer,
         pc,
+        items,
         windmillTurn: turnRef.current,
         frame: frameRef.current,
         // 止め絵では、跳ねずに笑顔とハートだけを出す
@@ -123,14 +128,16 @@ function IslandCanvas({
       draw();
     }, FRAME_MS);
     return () => clearInterval(timer);
-  }, [columns, time, mood, weather, windy, windmillSpeed, notice, aircon, lightOn, dryer, pc, greeting, visible]);
+  }, [columns, time, mood, weather, windy, windmillSpeed, notice, aircon, lightOn, dryer, pc, items, greeting, visible]);
+
+  const itemNames = items.filter((item) => item.on_island).map((item) => item.name);
 
   return (
     <button
       ref={measureRef}
       type="button"
       onClick={onGreet}
-      aria-label="シオの島。押すとシオにあいさつします"
+      aria-label={`シオの島。${itemNames.length ? `飾り: ${itemNames.join("、")}。` : ""}押すとシオにあいさつします`}
       className="block w-full overflow-hidden bg-muted focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-foreground"
       // 測れるまで（1コマ目）の高さ。絵が入ったときに下の内容が大きく動かないようにする
       style={size ? { height: size.cssHeight } : { aspectRatio: "144 / 126", maxHeight: 380 }}
@@ -187,11 +194,13 @@ export interface IslandHeroProps {
   loaded: boolean;
   /** 風車・天気などの元。前回のデータを出しているあいだは、いまの値が無いものを null で渡す */
   source: IslandSource;
+  /** 趣味の飾り（#956） */
+  items?: readonly IslandItem[];
   lightStatus: LightStatusResult | null;
   /** 「約120分間データなし」など */
   statusNote?: string;
   onOpenSensor: (deviceId: number) => void;
-  /** 物干し・ノートPCの割り当てを開く。前回のデータを出しているあいだは渡さない */
+  /** 飾りと家電の設定を開く。前回のデータを出しているあいだは渡さない */
   onOpenSettings?: () => void;
 }
 
@@ -200,6 +209,7 @@ export function IslandHero({
   readings,
   loaded,
   source,
+  items = NO_ITEMS,
   lightStatus,
   statusNote,
   onOpenSensor,
@@ -244,6 +254,7 @@ export function IslandHero({
         aircon={live.aircon}
         dryer={live.dryer}
         pc={live.pc}
+        items={items}
         // 分からないときは灯しておく（消灯とは言い切らない）
         lightOn={lightStatus?.status !== "off"}
         greeting={greeting}
@@ -275,7 +286,7 @@ export function IslandHero({
                 </span>
               )}
               {onOpenSettings && (
-                <SettingsIconButton label="島の家電の設定" onClick={onOpenSettings} />
+                <SettingsIconButton label="島の設定" onClick={onOpenSettings} />
               )}
             </div>
           </div>
