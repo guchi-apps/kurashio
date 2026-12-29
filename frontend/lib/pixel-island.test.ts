@@ -20,6 +20,8 @@ const scene = (over: Partial<Parameters<typeof drawIslandScene>[0]> = {}) =>
     windmillTurn: 0,
     notice: null,
     aircon: null,
+    dryer: null,
+    pc: null,
     ...over,
   });
 
@@ -58,6 +60,10 @@ describe("描画", () => {
       { notice: "air" },
       { aircon: "heat" },
       { aircon: "cool" },
+      { dryer: false },
+      { dryer: true },
+      { pc: false },
+      { pc: true },
     ];
     const pictures = cases.map((over) => {
       const cells = scene({ frame: 6, ...over });

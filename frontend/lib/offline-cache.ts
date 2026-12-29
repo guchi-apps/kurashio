@@ -4,6 +4,7 @@ import type { FilamentPayload } from "@/lib/filament";
 import type { GarbageSchedule } from "@/lib/garbage";
 import type { RemoteButtons } from "@/lib/remote";
 import type {
+  IslandAppliances,
   AirconData,
   AirconUnitInfo,
   DailyStat,
@@ -31,6 +32,8 @@ const SNAPSHOT_KEY = "dashboard";
 export interface DashboardSnapshotUiSettings {
   displayOrder: DisplayOrderItem[];
   lifeCardOrder: string[];
+  /** 島の物干し・ノートPCの割り当て（#955）。以前の控えには無い */
+  islandAppliances?: IslandAppliances;
   chartColors: ChartColorSettings;
   /** `Set` は IndexedDB へそのまま入るが、読み書きの形を揃えるため配列で持つ */
   hiddenDeviceKeys: string[];

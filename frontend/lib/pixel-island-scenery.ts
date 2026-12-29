@@ -192,3 +192,59 @@ export function drawSnow({ put }: IslandBrush, cells: string[], columns: number,
     if (i % 3 === 0) put(x + 1, y, "W");
   }
 }
+
+/** 物干し＝乾燥機。運転中だけ洗濯物がはためいて泡が出る */
+export function drawLaundry({ put, hline }: IslandBrush, running: boolean, frame: number) {
+  for (const x of [19, 37]) for (let y = 79; y < 92; y += 1) put(x, y, y > 90 ? "s" : "b");
+  hline(19, 80, 19, "K");
+  const clothes: readonly (readonly [string, number])[] = [
+    ["W", 21],
+    ["r", 26],
+    ["B", 31],
+  ];
+  clothes.forEach(([color, x], n) => {
+    for (let y = 0; y < 8; y += 1) {
+      const sway = running ? Math.round(Math.sin(frame * 0.9 + n + y * 0.5) * (y / 3)) : 0;
+      hline(x + sway, 81 + y, 4, color);
+      put(x + sway + 4, 81 + y, "K");
+    }
+  });
+  if (!running) return;
+  for (let i = 0; i < 4; i += 1) {
+    const t = (frame + i * 5) % 18;
+    put(21 + i * 4 + (t % 5 > 2 ? 1 : 0), 78 - Math.floor(t / 2), "W");
+  }
+}
+
+const LAPTOP_OPEN_ROWS = [
+  "KKKKKKKKK",
+  "KPPPPPPPK",
+  "KPPPPPPPK",
+  "KPPPPPPPK",
+  "KPPPPPPPK",
+  "KKKKKKKKK",
+  "KqqqqqqqK",
+];
+const LAPTOP_CLOSED_ROWS = [
+  ".........",
+  ".........",
+  ".........",
+  ".........",
+  ".........",
+  "KKKKKKKKK",
+  "KqqqqqqqK",
+];
+const DESK_ROWS = ["KKKKKKKKKKK", "KoooooooooK", "KKKKKKKKKKK", ".KbK...KbK.", ".KbKsssKbK."];
+
+/** シオの隣の机とノートPC＝PC。使用中は画面が光って文字が流れ、使っていないときは閉じる */
+export function drawDesk({ hline, rows }: IslandBrush, running: boolean, frame: number) {
+  rows(running ? LAPTOP_OPEN_ROWS : LAPTOP_CLOSED_ROWS, 64, 74);
+  rows(DESK_ROWS, 63, 81);
+  if (!running) return;
+  for (let y = 0; y < 4; y += 1) {
+    const line = y + Math.floor(frame / 4);
+    const typing = y === 3 ? (frame % 4) + 1 : 6;
+    const x = 65 + (line % 3 === 1 ? 1 : 0);
+    hline(x, 75 + y, Math.min(typing, 3 + ((line * 5) % 4)), ["G", "f", "W"][line % 3]);
+  }
+}

@@ -321,6 +321,8 @@ class UiSettingsUpdate(BaseModel):
     #: {"zones": [{"key": "ldk", "device_id": 1, "ac_id": 1}]}
     #: どのゾーンが存在するかはフロント（lib/room-layout.ts）が正で、ここは素通しする
     room_layout: Optional[Dict[str, Any]] = None
+    #: ホームの島の物干し・ノートPCに割り当てたスマートプラグとしきい値（#955）
+    island_appliances: Optional[Dict[str, Any]] = None
 
 
 class PushSubscriptionKeys(BaseModel):

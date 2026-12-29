@@ -412,6 +412,30 @@ def test_room_layout_rejects_broken_entries(data_dir):
     }
 
 
+def test_island_appliances_are_normalized_and_kept(data_dir):
+    """読めないW数は既定にし、別のキーを保存しても消えない（#955）。"""
+    key = ui_settings.SETTING_ISLAND_APPLIANCES
+    saved = ui_settings.save_settings(
+        {
+            key: {
+                "dryer": {"source": " tapo:dryer ", "threshold_w": "abc"},
+                "pc": {"source": "tapo:desk", "threshold_w": 0},
+                "other": {"source": "tapo:x", "threshold_w": 10},
+            }
+        }
+    )
+    expected = {
+        "dryer": {"source": "tapo:dryer", "threshold_w": 100.0},
+        "pc": {"source": "tapo:desk", "threshold_w": 1.0},
+    }
+    assert saved[key] == expected
+
+    ui_settings.save_settings({ui_settings.SETTING_LIFE_CARD_ORDER: ["garbage"]})
+    assert ui_settings.get_settings()[key] == expected
+
+    assert ui_settings.save_settings({key: {"pc": {"source": ""}}})[key] == {}
+
+
 def test_saving_other_settings_keeps_room_layout(data_dir):
     """`save_settings` の `merged` へ入れ忘れると、別のキーを保存した瞬間に消える。"""
     ui_settings.save_settings(

@@ -91,6 +91,8 @@ const QUIET: IslandLive = {
   windy: false,
   aircon: null,
   garbageDay: null,
+  dryer: null,
+  pc: null,
 };
 
 function garbageDay(date: string, days_until: number, name?: string): GarbageDay {
@@ -138,7 +140,10 @@ describe("resolveIslandLive", () => {
   const weather = (icon: string, wind_speed: number | null, minutes = 10) =>
     ({ weather_icon: icon, wind_speed, observed_at: ago(minutes) }) as OutdoorLocationWeather;
   const live = (over: Partial<Parameters<typeof resolveIslandLive>[0]>) =>
-    resolveIslandLive({ energy: null, weather: null, aircon: null, garbage: null, ...over }, NOW);
+    resolveIslandLive(
+      { energy: null, weather: null, aircon: null, garbage: null, appliances: {}, ...over },
+      NOW
+    );
 
   it("応答の止まったプラグの値は足さず、1台も新しくなければ不明にする", () => {
     expect(live({ energy: energy([80, ago(3)], [400, ago(60)], [null, null]) }).watts).toBe(80);
@@ -152,6 +157,34 @@ describe("resolveIslandLive", () => {
     expect(live({ weather: weather("fog", 1) }).weather).toBe("cloudy");
     expect(live({ weather: weather("cloud-sun", 1) }).weather).toBe("clear");
     expect(live({ weather: weather("rain", 9, 200) })).toMatchObject({ weather: "clear", windy: false });
+  });
+
+  it("物干し・ノートPCは、割り当てたプラグがしきい値以上で値が新しいときだけ動く", () => {
+    const appliances = {
+      dryer: { source: "tapo:dryer", threshold_w: 100 },
+      pc: { source: "tapo:desk", threshold_w: 30 },
+    };
+    const plugs = (rows: [string, number | null, number][]) =>
+      ({
+        sources: rows.map(([source, power_w, minutes]) => ({
+          source,
+          power_w,
+          power_updated_at: ago(minutes),
+        })),
+      }) as unknown as EnergyBreakdown;
+    const run = (rows: [string, number | null, number][]) =>
+      live({ appliances, energy: plugs(rows) });
+    expect(run([["tapo:dryer", 100, 3], ["tapo:desk", 29, 3]])).toMatchObject({
+      dryer: true,
+      pc: false,
+    });
+    expect(run([["tapo:dryer", 500, 60], ["tapo:desk", null, 3]])).toMatchObject({
+      dryer: false,
+      pc: false,
+    });
+    // 割り当てがあれば、値が無くても置物は出す。割り当てが無ければ置かない
+    expect(live({ appliances })).toMatchObject({ dryer: false, pc: false });
+    expect(live({})).toMatchObject({ dryer: null, pc: null });
   });
 
   it("エアコンは動いていて、暖房か冷房と分かるときだけ", () => {
