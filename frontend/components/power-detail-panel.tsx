@@ -75,6 +75,8 @@ interface PowerDetailPanelProps {
   onKepcoImported: () => void;
   /** 取得元の名前を保存したあと。ラベルを付け直すために親へ知らせる（#335） */
   onSourceNamesSaved: () => void;
+  /** 取得元の関連付けを変えたあと。島の家電の割り当ては設定の読み直しで正規の取得元になる */
+  onSourceLinksChanged: () => void;
 }
 
 /**
@@ -130,6 +132,7 @@ export function PowerDetailPanel({
   onUnitPriceSaved,
   onKepcoImported,
   onSourceNamesSaved,
+  onSourceLinksChanged,
 }: PowerDetailPanelProps) {
   // 親が `open` のときだけマウントするため、初期値をここで決めれば開くたびに入れ直される
   const [priceInput, setPriceInput] = useState(() =>
@@ -850,7 +853,7 @@ export function PowerDetailPanel({
           onClose={() => setLinkSheetOpen(false)}
           onChanged={() => {
             refreshMonthly();
-            onKepcoImported();
+            onSourceLinksChanged();
           }}
         />
       )}

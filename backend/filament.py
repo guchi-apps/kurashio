@@ -334,6 +334,25 @@ def is_droppable_usage(spool: Dict[str, Any], usage: Dict[str, Any]) -> bool:
     return not is_counted(usage, previous)
 
 
+def _too_many_usages_message(spool: Dict[str, Any], overflow: int) -> str:
+    """使用量の上限で断るとき、何回計量すれば入るようになるかを案内する（#962）。
+
+    もう1回計量すると、いまの直近の計量が「直前の計量」になり、それより前の記録を落とせる。
+    その件数が足りなければ（計量がまだ無い場合を含む）、2回計量して初めて落とせる。
+    """
+    weighing = latest_weighing(spool)
+    older = 0
+    if weighing is not None:
+        older = sum(not is_counted(usage, weighing) for usage in spool["usages"])
+    if older >= overflow:
+        how = "秤で量って計量を記録してから"
+    else:
+        how = "秤で量って計量を続けて2回記録してから（同じ値でかまいません）"
+    if spool.get("tare_g") is None:
+        how = f"スプールの設定で空スプールの重さを入力し、{how}"
+    return f"使用量の記録が上限に達しています。{how}、もう一度入力してください"
+
+
 def weighing_net_g(spool: Dict[str, Any], weighing: Dict[str, Any]) -> float:
     """計量した全体重量から空スプールを引いた、その時点のフィラメント量。0を下回らない。"""
     return max(round(weighing["gross_g"] - (spool.get("tare_g") or 0.0), 1), 0.0)
@@ -825,7 +844,7 @@ def _append_usage(spool: Dict[str, Any], entry: Dict[str, Any]) -> None:
         droppable = [item for item in usages if is_droppable_usage(spool, item)]
         overflow = len(usages) - MAX_USAGES
         if len(droppable) < overflow:
-            raise FilamentError("使用量の記録が多すぎます。いちど計量して基準を取り直してください")
+            raise FilamentError(_too_many_usages_message(spool, overflow))
         drop_ids = {item["id"] for item in droppable[:overflow]}
         usages = [item for item in usages if item["id"] not in drop_ids]
     spool["usages"] = usages
