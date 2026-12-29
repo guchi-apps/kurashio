@@ -1,4 +1,5 @@
 import datetime
+import json
 import threading
 import time
 
@@ -739,3 +740,45 @@ def test_memo_is_truncated_and_old_spools_read_as_empty():
 
     assert len(document["spools"][0]["memo"]) == filament.MAX_MEMO_LENGTH
     assert document["spools"][1]["memo"] == ""
+
+
+# --- 保存の大きさの上限（#942） ----------------------------------------------
+
+
+def _saved_bytes():
+    return len(json.dumps(filament.get_document(), ensure_ascii=False).encode("utf-8"))
+
+
+def test_memos_beyond_the_size_limit_are_refused_and_nothing_is_written(store, monkeypatch):
+    monkeypatch.setattr(filament, "MAX_DOCUMENT_BYTES", 1500)
+    add(memo="あ" * 300)
+    before = filament.get_document()
+
+    with pytest.raises(filament.FilamentError, match="大きさ"):
+        add(memo="あ" * 300)
+
+    assert filament.get_document() == before
+
+
+def test_old_uncounted_records_are_dropped_to_fit_the_size_limit(store, monkeypatch):
+    spool_id = add(current_gross_g=1000)["spools"][0]["id"]
+    for day in ("2026-09-01", "2026-09-02", "2026-09-03"):
+        filament.record_usage(spool_id, 5, date=day, today=TODAY, now=NOW)
+    monkeypatch.setattr(filament, "MAX_DOCUMENT_BYTES", _saved_bytes() + 10)
+
+    document = filament.record_usage(
+        spool_id, 5, date="2026-09-21", today=TODAY, now=NOW + datetime.timedelta(hours=1)
+    )
+
+    dates = [item["date"] for item in document["spools"][0]["usages"]]
+    assert dates == ["2026-09-02", "2026-09-03", "2026-09-21"]
+    assert _saved_bytes() <= filament.MAX_DOCUMENT_BYTES
+
+
+def test_auto_usage_reports_storage_full_without_dropping_counted_records(store, monkeypatch):
+    spool_id = add()["spools"][0]["id"]
+    filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
+    monkeypatch.setattr(filament, "MAX_DOCUMENT_BYTES", _saved_bytes() + 10)
+
+    assert _auto() == "storage_full"
+    assert len(filament.get_document()["spools"][0]["usages"]) == 1

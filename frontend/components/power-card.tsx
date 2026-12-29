@@ -62,7 +62,7 @@ function CardShell({
     <button
       type="button"
       onClick={onClick}
-      className="device-card gap-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      className="device-card gap-3 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
     >
       {head}
       {children}
@@ -171,11 +171,10 @@ export function PowerCard({
   return (
     <CardShell onClick={onOpenDetail} unitPrice={data.unit_price}>
       <div
-        className="flex items-baseline gap-2.5 rounded-2xl px-3.5 py-2.5"
-        style={{ backgroundColor: "var(--energy-surface)" }}
+        className="flex items-baseline gap-2"
       >
         <span className="text-[12px] text-muted-foreground">今日</span>
-        <span className="text-[27px] font-bold leading-none tracking-tight tabular-nums">
+        <span className="pixel-num text-[27px] leading-none">
           {data.today.kwh.toFixed(2)}
         </span>
         <span className="text-[13px] font-bold text-muted-foreground">kWh</span>
@@ -201,7 +200,7 @@ export function PowerCard({
         </div>
       )}
 
-      <div className="flex items-center justify-between gap-2 border-t pt-2.5 text-[12px] text-muted-foreground tabular-nums">
+      <div className="flex items-center justify-between gap-2 border-t-2 border-dotted pt-2.5 text-[12px] text-muted-foreground tabular-nums">
         <span>
           今月{" "}
           <b className="text-[13px] font-bold text-foreground">

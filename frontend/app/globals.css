@@ -27,33 +27,36 @@
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) + 4px);
+  /* 角は島のドットに合わせて小さくそろえる（#944）。大きい段階も同じ値にする */
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
 }
 
 :root {
-  --radius: 1.25rem;
-  --background: #f5f5f5;
-  --foreground: #333333;
-  --card: #ffffff;
-  --card-foreground: #333333;
-  --popover: #ffffff;
-  --popover-foreground: #333333;
-  --primary: #333333;
-  --primary-foreground: #ffffff;
-  --secondary: #f0f0f0;
-  --secondary-foreground: #333333;
-  --muted: #f0f0f0;
-  --muted-foreground: #888888;
-  --accent: #f0f0f0;
-  --accent-foreground: #333333;
+  --radius: 0.375rem;
+  --background: #f6eedb;
+  --foreground: #253e3f;
+  --card: #fffdf6;
+  --card-foreground: #253e3f;
+  --popover: #fffdf6;
+  --popover-foreground: #253e3f;
+  --primary: #2f594e;
+  --primary-foreground: #fffdf6;
+  --secondary: #efe5cc;
+  --secondary-foreground: #253e3f;
+  --muted: #efe5cc;
+  --muted-foreground: #59685f;
+  --accent: #eadfc2;
+  --accent-foreground: #253e3f;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #eeeeee;
+  --border: #ddd1b3;
   /* ヘッダーの帯（#483）。ページ背景（--background）と同じ色にして、ヘッダーだけ色が付いて
      見えないようにする。境界線も本文で使う --border と揃える */
-  --header-band: #f5f5f5;
-  --header-band-border: #eeeeee;
-  --input: #eeeeee;
-  --ring: #cccccc;
+  --header-band: #f6eedb;
+  --header-band-border: #f6eedb;
+  --input: #ddd1b3;
+  --ring: #2f594e;
   --temp-color: #3498db;
   --humid-color: #2ecc71;
   --pressure-color: #9b59b6;
@@ -79,26 +82,26 @@
 }
 
 .dark {
-  --background: oklch(0.12 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.72 0.17 155);
-  --primary-foreground: oklch(0.12 0 0);
-  --secondary: oklch(0.22 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0 0);
-  --muted-foreground: oklch(0.65 0 0);
-  --accent: oklch(0.22 0 0);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: #13201f;
+  --foreground: #f3ead4;
+  --card: #1d2d2b;
+  --card-foreground: #f3ead4;
+  --popover: #1d2d2b;
+  --popover-foreground: #f3ead4;
+  --primary: #a0cc58;
+  --primary-foreground: #13201f;
+  --secondary: #283b39;
+  --secondary-foreground: #f3ead4;
+  --muted: #283b39;
+  --muted-foreground: #a3b3a6;
+  --accent: #30464a;
+  --accent-foreground: #f3ead4;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --header-band: #060606;
-  --header-band-border: rgba(255, 255, 255, 0.1);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.72 0.17 155);
+  --border: #34474a;
+  --header-band: #13201f;
+  --header-band-border: #13201f;
+  --input: #40565a;
+  --ring: #a0cc58;
   --energy-color: #f5b041;
   --energy-surface: rgba(243, 156, 18, 0.16);
   --remote-color: #f0b556;
@@ -167,7 +170,7 @@
   }
 
   .climate-card {
-    @apply rounded-[20px] bg-card p-5;
+    @apply rounded-xl bg-card p-5;
   }
   .metric-value {
     @apply text-[2.5rem] font-bold leading-none tracking-tight text-foreground;
@@ -176,21 +179,55 @@
     @apply mt-1.5 text-sm text-muted-foreground;
   }
   .section-title {
-    @apply text-[22px] font-bold leading-tight text-foreground;
+    @apply text-[17px] font-bold leading-tight text-foreground;
+  }
+  /* 見出しの行。下の線が区切りになる */
+  .section-head {
+    @apply flex min-h-11 items-center justify-between gap-2 border-b-2 border-foreground;
+  }
+  /* 数字とアプリ名。桁の揃う等幅で、島のドット絵と並べても浮かない */
+  .pixel-num {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    @apply font-bold tracking-tight tabular-nums;
+  }
+  .pixel-num-unit {
+    font-family: system-ui, sans-serif;
+    @apply ml-0.5 text-xs font-medium tracking-normal text-muted-foreground;
+  }
+  /* 島と数値（#944）。スマホは枠なしで全幅、広い画面は右に数値を並べた1枚にする */
+  .island-hero {
+    @apply w-full lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:bg-card;
+  }
+  .island-reading {
+    @apply flex min-h-14 flex-col items-start justify-center border-dotted border-border text-left;
+    @apply hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring;
+    @apply lg:flex-row lg:items-center lg:justify-between lg:border-t-2;
+  }
+  .island-reading + .island-reading {
+    @apply border-l-2 pl-3 lg:border-l-0 lg:pl-0;
+  }
+  .island-reading:disabled {
+    @apply hover:bg-transparent;
+  }
+  /* 「いまの環境」の1行 */
+  .room-row {
+    @apply flex min-h-[60px] w-full items-center gap-2.5 border-b-2 border-dotted border-border py-2 text-left text-foreground;
+    @apply hover:bg-accent focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring;
+  }
+  .co2-pill {
+    @apply rounded-full px-2 text-[11px] font-bold leading-[18px];
+  }
+  .co2-pill.is-elevated {
+    @apply bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300;
+  }
+  .co2-pill.is-high {
+    @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300;
   }
   .section-subtitle {
     @apply text-sm text-muted-foreground;
   }
   .device-card {
-    @apply flex min-h-[120px] flex-col rounded-[18px] bg-card p-4;
-  }
-  /*
-   * 「いまの部屋」のカード。計測値を2つに絞ったぶん、暮らしのカードより低く置く（#226）。
-   * `min-h` を外して中身なりの高さにする。スマホの初期表示で「暮らし」の操作ボタンまで
-   * 見えるよう、パディングを他のカードより一段詰めている（#465）。
-   */
-  .device-card-compact {
-    @apply flex min-h-0 flex-col rounded-[16px] bg-card p-2.5;
+    @apply flex flex-col bg-card p-4;
   }
   .device-card-title {
     @apply text-[15px] font-bold leading-snug text-foreground;
@@ -209,47 +246,9 @@
   .device-card-sub {
     @apply inline-flex items-center gap-1 text-[15px] font-bold tabular-nums text-muted-foreground;
   }
-  /*
-   * 「いまの部屋」専用の見出し・値・単位・副計測値（#473）。`.device-card-title` 等は
-   * 「暮らし」セクションの各カード（`.device-card` を使う power-card / garbage-card /
-   * remote-card / bill-card / printer-card）とも共有しているため、
-   * ここを縮めるとそれらの文字サイズまで意図せず変わる。`.device-card-compact` 配下だけに
-   * 効く専用クラスとして分離する。
-   */
-  .device-card-compact-title {
-    @apply text-[13px] font-bold leading-snug text-foreground;
-  }
-  .device-card-compact-value {
-    @apply text-[20px] font-bold leading-none tracking-tight tabular-nums text-foreground;
-  }
-  .device-card-compact-unit {
-    @apply text-xs font-bold tracking-normal;
-  }
-  .device-card-compact-sub {
-    @apply inline-flex items-center gap-1 text-xs font-bold tabular-nums text-muted-foreground;
-  }
-  /* CO2の行（温度・湿度の下）。目安は色つきの丸いバッジで添える */
-  .device-card-compact-co2 {
-    @apply mt-0.5 flex flex-wrap items-center gap-1.5 border-t border-border pt-1.5 text-xs font-bold tabular-nums text-muted-foreground;
-  }
-  .device-card-compact-co2 b {
-    @apply text-sm text-foreground;
-  }
-  .device-card-compact-co2-pill {
-    @apply rounded-full px-2 text-[11px] leading-[18px];
-  }
-  .device-card-compact-co2-pill.is-good {
-    @apply bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300;
-  }
-  .device-card-compact-co2-pill.is-elevated {
-    @apply bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-300;
-  }
-  .device-card-compact-co2-pill.is-high {
-    @apply bg-red-100 text-red-800 dark:bg-red-950 dark:text-red-300;
-  }
   /* 詳細パネル先頭の「いまの値」 */
   .reading-cell {
-    @apply flex flex-col gap-1.5 rounded-[14px] bg-muted px-3 py-2.5;
+    @apply flex flex-col gap-1.5 rounded-xl bg-muted px-3 py-2.5;
   }
   /* 押してグラフを切り替えるタイル（#592）。選択中は指標の色で枠取りする */
   .reading-cell-button {
@@ -273,6 +272,31 @@
   }
   .reading-cell-unit {
     @apply text-[11.5px] font-bold text-muted-foreground;
+  }
+}
+
+/*
+ * ドット1つぶん欠けた角（#944）。`clip-path` で切るので、外側に出る枠線・影・フォーカスの輪は
+ * 見えなくなる。輪は `outline-offset` を負にして内側へ描くこと
+ */
+.pixel-corner,
+.device-card {
+  clip-path: polygon(
+    0 4px, 4px 4px, 4px 0,
+    calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+    100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+    4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+  );
+}
+
+@media (min-width: 1024px) {
+  .island-hero {
+    clip-path: polygon(
+      0 4px, 4px 4px, 4px 0,
+      calc(100% - 4px) 0, calc(100% - 4px) 4px, 100% 4px,
+      100% calc(100% - 4px), calc(100% - 4px) calc(100% - 4px), calc(100% - 4px) 100%,
+      4px 100%, 4px calc(100% - 4px), 0 calc(100% - 4px)
+    );
   }
 }
 

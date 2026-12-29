@@ -33,8 +33,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   // ステータスバー・タイトルバーの色をヘッダーの帯（globals.css の --header-band）に揃える（#478・#483）
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f5f5f5" },
-    { media: "(prefers-color-scheme: dark)", color: "#060606" },
+    { media: "(prefers-color-scheme: light)", color: "#f6eedb" },
+    { media: "(prefers-color-scheme: dark)", color: "#13201f" },
   ],
   width: "device-width",
   initialScale: 1,

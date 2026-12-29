@@ -190,7 +190,7 @@ export function AirconControlPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex min-h-0 items-end justify-center bg-black/40 sm:items-center sm:p-4">
-      <div className="flex min-h-0 max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] bg-card shadow-lg sm:max-h-[88vh] sm:rounded-[20px]">
+      <div className="flex min-h-0 max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl bg-card shadow-lg sm:max-h-[88vh] sm:rounded-xl">
         <div className="flex shrink-0 items-center justify-between gap-2 border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">{state?.name || title}</h2>
@@ -326,7 +326,7 @@ export function AirconControlPanel({
                             ),
                           })
                         }
-                        className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-[14px] border px-1 py-2 text-xs transition-colors disabled:opacity-50"
+                        className="flex min-w-0 flex-1 flex-col items-center gap-1 rounded-xl border px-1 py-2 text-xs transition-colors disabled:opacity-50"
                         style={
                           selected
                             ? {

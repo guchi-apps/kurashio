@@ -2,8 +2,8 @@
 
 import dynamic from "next/dynamic";
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { Box, ChevronRight, LineChart, RefreshCw } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Box, LineChart, RefreshCw } from "lucide-react";
 import { WeatherIcon } from "@/lib/weather-icon";
 import { AppSettingsSheet } from "@/components/app-settings-sheet";
 import { NotificationSettingsSheet } from "@/components/notification-settings-sheet";
@@ -12,7 +12,9 @@ import { RemoteButtonSettingsSheet } from "@/components/remote-button-settings-s
 import { SettingsIconButton } from "@/components/ui/settings-icon-button";
 import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { LoginScreen } from "@/components/login-screen";
-import { METRIC_ICONS } from "@/components/current-readings";
+import { IslandHero } from "@/components/island-hero";
+import { RoomRow, type MetricsDisplayState } from "@/components/room-row";
+import { ShioMark } from "@/components/shio-mark";
 import { TrendPanel } from "@/components/trend-panel";
 import { BillCard } from "@/components/bill-card";
 import { PrinterCard } from "@/components/printer-card";
@@ -35,6 +37,7 @@ import {
   fetchDevices,
   fetchEnergyBreakdown,
   fetchFilament,
+  fetchIslandGrowth,
   fetchGarbageSchedule,
   fetchOutdoorLocations,
   fetchOutdoorLocationsWeather,
@@ -45,7 +48,6 @@ import {
 } from "@/lib/api";
 import {
   buildDashboardOfflineSnapshot,
-  getLatestDataTimestamp,
   isOffline,
   loadDashboardOfflineSnapshot,
   overlayBackgroundSensors,
@@ -53,13 +55,13 @@ import {
   type BackgroundSensorReading,
   type DashboardOfflineSnapshot,
 } from "@/lib/offline-cache";
+import { pickIslandReadings } from "@/lib/island-status";
 import { useChartHistory } from "@/lib/use-chart-history";
 import { useElementHeight } from "@/lib/use-element-height";
 import {
   buildAirconReadings,
   buildIndoorReadings,
   buildOutdoorLocationReadings,
-  formatReading,
   pickCardReadings,
   buildCo2CardRow,
   type MetricReading,
@@ -149,7 +151,6 @@ import { initializeNativeNotifications } from "@/lib/native-notifications";
 import { initializeNativeDeviceToken } from "@/lib/native-device-token";
 import { resolveAuthGate, useAuthState } from "@/lib/use-auth";
 import { APP_VERSION } from "@/lib/app-version";
-import { formatUpdatedAt } from "@/lib/format-updated-at";
 import {
   AIRCON_CHART_DEVICE_ID,
   buildAirconStatusPill,
@@ -170,6 +171,7 @@ import {
   type DeviceDataLoadStatus,
   type DeviceInfo,
   type EnergyBreakdown,
+  type IslandGrowth,
   type LatestData,
   type OutdoorLocationEntry,
   type OutdoorLocationWeather,
@@ -183,24 +185,6 @@ const DeviceDetailPanel = dynamic(
   { ssr: false }
 );
 
-interface DeviceCardProps {
-  title: string;
-  readings: readonly MetricReading[];
-  metricsState: MetricsDisplayState;
-  accentColor?: string;
-  action?: React.ReactNode;
-  onClick?: () => void;
-  statusNote?: string;
-  /** 計測値の下に出す状態の表示（エアコンの運転状態など） */
-  badge?: React.ReactNode;
-  /** 見出しの左に出すアイコン（屋外など、アクセント色を持たないカード用） */
-  titleIcon?: React.ReactNode;
-  /** 計測値の下に足すCO2の行。測れないセンサーでは渡さない */
-  co2?: ReturnType<typeof buildCo2CardRow>;
-}
-
-type MetricsDisplayState = "loading" | "error" | "empty" | "ready";
-
 function resolveMetricsDisplayState(
   readings: readonly MetricReading[],
   loadStatus: DeviceDataLoadStatus | undefined,
@@ -212,19 +196,6 @@ function resolveMetricsDisplayState(
   return "empty";
 }
 
-function metricsStateMessage(state: MetricsDisplayState): string {
-  switch (state) {
-    case "loading":
-      return "読み込み中...";
-    case "error":
-      return "データを読み込めませんでした";
-    case "empty":
-      return "データがありません";
-    default:
-      return "";
-  }
-}
-
 function buildLoadStatusFromLatest(
   latestByDevice: Record<number, LatestData | null>,
   deviceIds: readonly number[]
@@ -234,124 +205,6 @@ function buildLoadStatusFromLatest(
     status[deviceId] = resolveLatestDataLoadStatus(latestByDevice[deviceId], false);
   }
   return status;
-}
-
-/**
- * 「いまの環境」のカード。
- *
- * 計測値は先頭2つだけを出す（`pickCardReadings`）。1つ目を大きく、2つ目を右へ添えて
- * 高さを1行に収める。気圧・CO2・照度は詳細パネルの「いまの値」が受け持つ（#226）。
- */
-function DeviceCard({
-  title,
-  readings,
-  metricsState,
-  accentColor,
-  action,
-  onClick,
-  statusNote,
-  badge,
-  titleIcon,
-  co2,
-}: DeviceCardProps) {
-  const className = onClick
-    ? "device-card-compact cursor-pointer text-left transition-transform active:scale-[0.98]"
-    : "device-card-compact text-left";
-  const cardStyle = accentColor
-    ? ({ borderLeft: `4px solid ${accentColor}` } satisfies CSSProperties)
-    : undefined;
-  const [primary, ...secondary] = readings;
-  const content = (
-    <>
-      <div className="mb-1 flex items-start justify-between gap-2">
-        <p
-          className="device-card-compact-title flex min-w-0 flex-1 items-center gap-1.5"
-          style={accentColor ? { color: accentColor } : undefined}
-        >
-          {titleIcon}
-          <span className="min-w-0 truncate">{title}</span>
-        </p>
-        {action && <div className="flex shrink-0 items-center">{action}</div>}
-      </div>
-      {statusNote && (
-        <p className="mb-1 text-xs font-medium text-amber-700 dark:text-amber-300">
-          {statusNote}
-        </p>
-      )}
-      {metricsState === "ready" ? (
-        <div className="flex flex-col gap-1">
-          {primary && (
-            <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
-              <span className="device-card-compact-value">
-                {primary.text}
-                <span className="device-card-compact-unit">
-                  {primary.unit === "°C" || primary.unit === "%"
-                    ? primary.unit
-                    : ` ${primary.unit}`}
-                </span>
-              </span>
-              {secondary.map((reading) => {
-                const Icon = METRIC_ICONS[reading.metric];
-                return (
-                  <span key={reading.metric} className="device-card-compact-sub">
-                    <Icon className="size-3.5 shrink-0" strokeWidth={1.75} />
-                    {formatReading(reading)}
-                  </span>
-                );
-              })}
-            </div>
-          )}
-          {co2 && (
-            <p className="device-card-compact-co2">
-              CO2
-              <b>{co2.text}</b>
-              {co2.unit}
-              <span className={`device-card-compact-co2-pill is-${co2.level}`}>
-                {co2.label}
-              </span>
-            </p>
-          )}
-          {badge}
-        </div>
-      ) : (
-        <p
-          className={`text-sm ${
-            metricsState === "error"
-              ? "text-destructive"
-              : "text-muted-foreground"
-          }`}
-        >
-          {metricsStateMessage(metricsState)}
-        </p>
-      )}
-    </>
-  );
-
-  if (onClick) {
-    return (
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={onClick}
-        onKeyDown={(event) => {
-          if (event.key === "Enter" || event.key === " ") {
-            event.preventDefault();
-            onClick();
-          }
-        }}
-        className={className}
-        style={cardStyle}
-      >
-        {content}
-      </div>
-    );
-  }
-
-  return (
-    <div className={className} style={cardStyle}>
-      {content}
-    </div>
-  );
 }
 
 export function MyRoomDashboard() {
@@ -393,6 +246,9 @@ export function MyRoomDashboard() {
   // フィラメント在庫（#445）。プリンターの接続とは別に取り、取れなかったときは欄を出さない
   const [filament, setFilament] = useState<FilamentPayload | null>(null);
   const [filamentOpen, setFilamentOpen] = useState(false);
+  // 島の成長（#944）。取れなかったときは前回の値のまま。それも無ければ島を出さない
+  // （1日目として描くと、成長が巻き戻ったように見える）
+  const [island, setIsland] = useState<IslandGrowth | null>(null);
   const [remoteButtons, setRemoteButtons] = useState<RemoteButtons | null>(null);
   const [remoteError, setRemoteError] = useState(false);
   const [energyBreakdown, setEnergyBreakdown] = useState<EnergyBreakdown | null>(null);
@@ -591,6 +447,7 @@ export function MyRoomDashboard() {
         setRemoteButtons((prev) => prev ?? life.remoteButtons);
         setBillSummary((prev) => prev ?? life.billSummary);
         setFilament((prev) => prev ?? life.filament);
+        setIsland((prev) => prev ?? life.island ?? null);
         setSensorStatuses((prev) => (prev.length ? prev : life.sensorStatuses));
         setStaleThresholdMinutes((prev) => prev ?? life.staleThresholdMinutes);
       }
@@ -818,6 +675,7 @@ export function MyRoomDashboard() {
           bills,
           bambu,
           filamentData,
+          islandData,
           outdoorList,
           outdoorWeathers,
         ] = await Promise.all([
@@ -829,6 +687,7 @@ export function MyRoomDashboard() {
           fetchBillsSummary().catch(() => null),
           fetchBambuPrinter().catch(() => null),
           fetchFilament().catch(() => null),
+          fetchIslandGrowth().catch(() => null),
           fetchOutdoorLocations().catch(() => null),
           fetchOutdoorLocationsWeather().catch(() => null),
         ]);
@@ -857,6 +716,7 @@ export function MyRoomDashboard() {
         if (bambu) setBambuPrinter(bambu);
         setBambuError(bambu == null);
         if (filamentData) setFilament(filamentData);
+        if (islandData) setIsland(islandData);
         // 地点そのものは `/devices` からしか変わらないので、取れなかったときは前回を残す
         if (outdoorList) setOutdoorLocations(outdoorList);
         if (outdoorWeathers) {
@@ -935,6 +795,7 @@ export function MyRoomDashboard() {
         remoteButtons,
         billSummary,
         filament,
+        island,
         sensorStatuses,
         staleThresholdMinutes,
       },
@@ -956,6 +817,7 @@ export function MyRoomDashboard() {
     remoteButtons,
     billSummary,
     filament,
+    island,
     sensorStatuses,
     staleThresholdMinutes,
     sensorDeviceIds,
@@ -1273,10 +1135,35 @@ export function MyRoomDashboard() {
           onOpen: () => setAirconControlOpen(true),
         }
       : null;
-  const lastUpdatedMs = getLatestDataTimestamp(latestByDevice, airconLatest);
-  // ヘッダーでは当日ならば時刻だけにする。年から出すとアプリ名と同じ幅を取り、
-  // どちらが主役か分からなくなっていた（#277）
-  const lastUpdated = formatUpdatedAt(lastUpdatedMs);
+  // 島の下に出す数値。同じ部屋を「いまの環境」の一覧に重ねない（#944）
+  const islandReadings = pickIslandReadings(
+    visibleDisplayOrder.flatMap((item) =>
+      item.type === "device" && !isPredecessorDevice(item.deviceId, devices)
+        ? [
+            {
+              id: item.deviceId,
+              name: getDeviceInfo(item.deviceId).name,
+              latest: latestByDevice[item.deviceId],
+              // オフラインの値はいまの部屋とは限らないので、シオの様子の根拠にしない
+              stale: isOfflineMode || (staleByDevice.get(item.deviceId)?.stale ?? false),
+            },
+          ]
+        : []
+    )
+  );
+  const islandSensorId = islandReadings?.main.id ?? null;
+  // データが届いていないときは、最後の照度を「いまの照明」として出さない（#258）
+  const resolveLightStatus = (deviceId: number) =>
+    staleByDevice.get(deviceId)?.stale
+      ? null
+      : resolveDeviceLightStatus(latestByDevice[deviceId], lightThresholds, deviceId);
+  const openDevicePanel = (deviceId: number) => {
+    setDevicePanelId(deviceId);
+    setDevicePanelOpen(true);
+  };
+  const roomRows = visibleDisplayOrder.filter(
+    (item) => item.type !== "device" || item.deviceId !== islandSensorId
+  );
   const offlineCachedAt = offlineSnapshot?.dataLatestAt
     ? new Date(offlineSnapshot.dataLatestAt).toLocaleString("ja-JP", {
         year: "numeric",
@@ -1295,24 +1182,11 @@ export function MyRoomDashboard() {
       */}
       {!showingCachedData && <NativeWidgetSnapshotSync snapshot={widgetSnapshot} />}
       {/*
-        ヘッダーは「いつのデータか」と「アプリの操作」がまとまる場所（#277）。右の3つは
-        左から データを取り直す・部屋のようす・アプリ全体の設定。フッターは設定シートへ畳んだ。
-        フッターが無いので、ヘッダーの下に引く線が本文との区切りになる。
+        左はシオの顔とアプリ名、右は データを取り直す・部屋のようす・アプリ全体の設定（#944）。
+        更新時刻は島の下の数値のそばに出す。フッターは設定シートへ畳んだ（#277）。
 
-        1段へ詰めた（#457）。それまでは上余白32pt＋右側2段で約100ptあり、最初の画面の
-        3割近くを取っていた。**帯は画面の端まで伸ばし、中身だけ本文と同じ最大幅**に揃える
-        （PC・iPad は本文が中央に寄るので、帯まで寄せると端が切れて見える）。
-
-        帯の色は本文の背景（`--background`）と同じにしてあり（`globals.css` の
-        `--header-band`。#483）、ヘッダーだけ色が付いて見えないようにする。右の3つの
-        アイコンも枠・白背景を外し、セクション見出しの設定アイコン（`tone="inline"`）と
-        同じ枠なしの見た目に揃えている。
-
-        左はブランド画像、右は「最終更新」と操作ボタン（#447）。ブランド画像は元の素材が
-        PNGしか無いため、ロゴ文字を明るく塗り替えたダーク版を別に持ち、テーマで出し分ける
-        （`scripts/generate-icons.mjs` が両方を書き出す）。最終更新は390px以上ならボタンの
-        左横に置いて1段にし、それより狭い端末（375pt幅など）では横幅が足りないので
-        ボタン列の下へ右寄せで回す。
+        **帯は画面の端まで伸ばし、中身だけ本文と同じ最大幅**に揃える（#457）。帯の色は本文の
+        背景（`--background`）と同じ（`globals.css` の `--header-band`。#483）。
 
         スクロールしても常に見える固定表示にする（#488）。**画面の上端（y=0）から始まる
         `position: fixed` の1枚にし、iOSの安全領域（ステータスバーの裏）も `padding-top` で
@@ -1339,30 +1213,11 @@ export function MyRoomDashboard() {
           className="mx-auto w-full max-w-[480px] px-5 pt-[calc(0.625rem+var(--pwa-header-safe-gap))] pb-2.5 md:max-w-none md:px-8 lg:max-w-[1280px]"
         >
           <div className="flex items-center justify-between gap-3 px-0.5">
-            <h1 className="shrink-0">
-              {/* 表示サイズ固定のローカル画像で、`output: "export"`では最適化も効かないため素の<img>で出す */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/kurashio-brand.png"
-                alt="kurashio"
-                width={469}
-                height={144}
-                className="h-9 w-auto dark:hidden sm:h-10"
-              />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/kurashio-brand-dark.png"
-                alt="kurashio"
-                width={469}
-                height={144}
-                className="hidden h-9 w-auto dark:block sm:h-10"
-              />
+            <h1 className="flex shrink-0 items-center gap-2.5">
+              <ShioMark className="size-9" />
+              <span className="pixel-num text-[21px]">kurashio</span>
             </h1>
-            <div className="flex min-w-0 flex-col-reverse items-end gap-1 min-[390px]:flex-row min-[390px]:items-center min-[390px]:gap-3">
-              <p className="whitespace-nowrap text-right text-[11px] leading-tight text-muted-foreground sm:text-[11.5px]">
-                最終更新 {lastUpdated}
-              </p>
-              <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => {
@@ -1371,7 +1226,7 @@ export function MyRoomDashboard() {
                     void refreshLatest();
                   }}
                   disabled={isOfflineMode}
-                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex size-9 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-accent disabled:cursor-not-allowed disabled:opacity-40"
                   aria-label="データを更新"
                   title="データを更新"
                 >
@@ -1398,23 +1253,34 @@ export function MyRoomDashboard() {
                   tone="header"
                   onClick={() => setAppSettingsOpen(true)}
                 />
-              </div>
             </div>
           </div>
         </div>
       </header>
       {/*
         fixed のヘッダーと同じ高さ（安全領域と下線を除いた中身＋下線1px）。測れるまでは
-        いちばん多い1段の高さ（py-2.5＋ロゴ h-9、sm 以上は h-10）で埋めておき、JS が
+        1段の高さ（py-2.5＋シオの顔 size-9）で埋めておき、JS が
         走ったあとの本文の飛びを小さくする
       */}
       <div
         aria-hidden="true"
-        className="h-[57px] sm:h-[61px]"
+        className="h-[57px]"
         style={headerBarHeight === null ? undefined : { height: headerBarHeight + 1 }}
       />
 
-      {/* 帯の下は、これまでどおり本文の幅・余白（バナーもここから並ぶ） */}
+      {/* 島はスマホでは画面の幅いっぱい。広い画面では本文と同じ幅に収め、数値を右に並べる（#944） */}
+      <div className="mx-auto w-full lg:max-w-[1280px] lg:px-8 lg:pt-1">
+        <IslandHero
+          days={island?.days ?? null}
+          readings={islandReadings}
+          loaded={dashboardDataLoaded}
+          lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
+          statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
+          onOpenSensor={openDevicePanel}
+        />
+      </div>
+
+      {/* 島の下は本文の幅・余白（バナーもここから並ぶ） */}
       <div className="mx-auto w-full max-w-[480px] space-y-6 px-5 pt-5 md:max-w-none md:px-8 lg:max-w-[1280px]">
         {isOfflineMode && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-100">
@@ -1436,61 +1302,37 @@ export function MyRoomDashboard() {
             </button>
           </div>
         )}
-        {/*
-          上段に「いまの環境」、下段に暮らし。センサーの計測値を2つへ絞ってカードが
-          低くなったため、いまの状態をひと目で見せる位置へ上げた（#226）。
-          PCは上段を4列、下段を2列にして、左右の列の長さが極端に食い違わないようにする。
-        */}
-        <div className="space-y-6">
+        {/* スマホは「いまの環境」→「暮らし」の縦並び。PCは左に部屋の一覧、右に暮らし（#944） */}
+        <div className="space-y-7 lg:grid lg:grid-cols-[minmax(300px,1fr)_minmax(0,2fr)] lg:items-start lg:gap-8 lg:space-y-0">
           <section>
-            <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+            <div className="section-head">
               <h2 className="section-title">{DASHBOARD_SECTION_LABELS.sensors}</h2>
               <div className="flex shrink-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={() => setTrendPanelOpen(true)}
-                  className="flex items-center gap-1 rounded-full border bg-card px-2.5 py-1 text-xs font-bold text-foreground transition-colors hover:bg-accent"
+                  className="flex min-h-9 items-center gap-1 px-2 text-[13px] font-bold text-primary transition-colors hover:bg-accent"
                 >
                   <LineChart className="size-4" strokeWidth={1.75} />
-                  推移
+                  推移を見る
                 </button>
                 <SettingsIconButton label="表示設定" href="/devices" />
               </div>
             </div>
-            <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
-              {visibleDisplayOrder.map((item) => {
+            <div className="flex flex-col">
+              {roomRows.map((item) => {
                 if (item.type === "device") {
                   const deviceId = item.deviceId;
                   const device = getDeviceInfo(deviceId);
                   const accentColor = getDeviceChartColor(chartColors, deviceId);
                   const indoorReadings = buildIndoorReadings(latestByDevice[deviceId]);
-                  // 照度を送ってこないデバイス・しきい値が未設定のデバイスでは null に
-                  // なり、カードはこれまでどおりバッジ無しで並ぶ（#258）。
-                  // **データが届いていないデバイスでは出さない。** カードの計測値は最新の
-                  // レコードを持ち続けるため、そのまま判定すると「約120分間データなし」の
-                  // 注記の横に「照明 点灯」が並び、いまの状態として読めてしまう
-                  const lightStatus = staleByDevice.get(deviceId)?.stale
-                    ? null
-                    : resolveDeviceLightStatus(
-                        latestByDevice[deviceId],
-                        lightThresholds,
-                        deviceId
-                      );
+                  const lightStatus = resolveLightStatus(deviceId);
                   return (
-                    <DeviceCard
+                    <RoomRow
                       key={`device-${deviceId}`}
                       title={device.name}
                       accentColor={accentColor}
-                      action={
-                        <ChevronRight
-                          className="size-5 shrink-0 text-muted-foreground/60"
-                          strokeWidth={1.75}
-                        />
-                      }
-                      onClick={() => {
-                        setDevicePanelId(deviceId);
-                        setDevicePanelOpen(true);
-                      }}
+                      onClick={() => openDevicePanel(deviceId)}
                       readings={pickCardReadings(indoorReadings)}
                       co2={buildCo2CardRow(
                         latestByDevice[deviceId],
@@ -1519,7 +1361,7 @@ export function MyRoomDashboard() {
                   const outdoorWeather = location ? resolveOutdoorWeather(location) : null;
                   const outdoorReadings = buildOutdoorLocationReadings(outdoorWeather);
                   return (
-                    <DeviceCard
+                    <RoomRow
                       key={orderItemKey(item)}
                       title={formatOutdoorApiLabel(location?.name)}
                       titleIcon={
@@ -1544,12 +1386,6 @@ export function MyRoomDashboard() {
                             {outdoorWeather.weather_label}
                           </span>
                         ) : undefined
-                      }
-                      action={
-                        <ChevronRight
-                          className="size-5 shrink-0 text-muted-foreground/60"
-                          strokeWidth={1.75}
-                        />
                       }
                       onClick={() => {
                         setOutdoorPanelLocationId(location?.id ?? null);
@@ -1591,17 +1427,11 @@ export function MyRoomDashboard() {
                   dashboardDataLoaded
                 );
                 return (
-                  <DeviceCard
+                  <RoomRow
                     key="aircon"
                     title={airconTitle}
                     accentColor={getDeviceChartColor(chartColors, AIRCON_CHART_DEVICE_ID)}
                     badge={airconBadge}
-                    action={
-                      <ChevronRight
-                        className="size-5 shrink-0 text-muted-foreground/60"
-                        strokeWidth={1.75}
-                      />
-                    }
                     onClick={() => setAirconDetailOpen(true)}
                     readings={airconReadings}
                     // 室温を非表示にしていても、運転状態のバッジが出ているなら
@@ -1622,7 +1452,7 @@ export function MyRoomDashboard() {
             残っていないと、隠したあとで戻す入口が画面から無くなる。
           */}
           <section>
-            <div className="mb-3 flex items-center justify-between gap-2 px-0.5">
+            <div className="section-head">
               <h2 className="section-title">{DASHBOARD_SECTION_LABELS.life}</h2>
               <SettingsIconButton
                 label="暮らしの設定"
@@ -1630,7 +1460,7 @@ export function MyRoomDashboard() {
               />
             </div>
             {visibleLifeCards.length > 0 ? (
-              <div className="flex flex-col gap-3 md:grid md:grid-cols-2 md:items-start">
+              <div className="mt-3.5 flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start">
                 {visibleLifeCards.map((card) => {
                   if (card.key === REMOTE_CARD_KEY) {
                     return (
@@ -1692,14 +1522,14 @@ export function MyRoomDashboard() {
                 })}
               </div>
             ) : (
-              <p className="rounded-[18px] border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+              <p className="mt-3.5 border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
                 表示するカードがありません。右の設定から戻せます。
               </p>
             )}
           </section>
 
           {comingSoonVisible && COMING_SOON_CARDS.length > 0 && (
-            <section>
+            <section className="lg:col-span-2">
               <div className="mb-3 px-0.5">
                 <h2 className="section-title text-muted-foreground">
                   {DASHBOARD_SECTION_LABELS.comingSoon}

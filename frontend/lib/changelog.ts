@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.5.0",
+    date: "2026-12-29",
+    changes: [
+      "ホーム画面に、ドット絵の島とキャラクター「シオ」が登場しました。記録を続けた日数に応じて島が少しずつ育ち、部屋の暑さ・寒さに合わせてシオの様子も変わります。あわせて、カードや設定画面の見た目を全体的にそろえました。フィラメント在庫が大きくなりすぎても、保存に失敗しにくくなりました。",
+    ],
+  },
+  {
     version: "5.4.0",
     date: "2026-12-28",
     changes: [

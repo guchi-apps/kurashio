@@ -77,7 +77,7 @@ export function DeviceSettingsCard({
   compact = false,
 }: DeviceSettingsCardProps) {
   return (
-    <div className={cn(!compact && "rounded-[18px] border bg-card px-4 py-4")}>
+    <div className={cn(!compact && "rounded-xl border bg-card px-4 py-4")}>
       {!compact ? (
         <div className="mb-4 flex items-center gap-3">
           <span

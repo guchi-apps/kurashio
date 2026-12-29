@@ -14,6 +14,7 @@ import type {
   OutdoorLocationEntry,
   OutdoorLocationWeather,
   EnergyBreakdown,
+  IslandGrowth,
   SensorDeviceStatus,
   UtilityBillSummary,
 } from "@/lib/types";
@@ -49,6 +50,8 @@ export interface DashboardSnapshotLife {
   remoteButtons: RemoteButtons | null;
   billSummary: UtilityBillSummary | null;
   filament: FilamentPayload | null;
+  /** 島の成長。#944 より前に保存されたスナップショットには無い */
+  island?: IslandGrowth | null;
   sensorStatuses: SensorDeviceStatus[];
   staleThresholdMinutes: number | null;
 }

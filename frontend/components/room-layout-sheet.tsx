@@ -62,7 +62,7 @@ export function RoomLayoutSheet({
         role="dialog"
         aria-modal="true"
         aria-label="部屋の配置の設定"
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[20px] bg-card shadow-lg"
+        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-card shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b px-5 py-4">

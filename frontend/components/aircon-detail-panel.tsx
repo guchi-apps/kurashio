@@ -112,7 +112,7 @@ export function AirconDetailPanel({
 
   return (
     <div className="fixed inset-0 z-50 flex min-h-0 items-end justify-center bg-black/40 sm:items-center sm:p-4">
-      <div className="flex min-h-0 max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-[20px] bg-card shadow-lg sm:max-h-[88vh] sm:rounded-[20px]">
+      <div className="flex min-h-0 max-h-[92dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-xl bg-card shadow-lg sm:max-h-[88vh] sm:rounded-xl">
         <div className="flex shrink-0 items-center justify-between border-b px-5 py-4">
           <h2 className="truncate text-lg font-bold">{title}</h2>
           <button
@@ -131,7 +131,7 @@ export function AirconDetailPanel({
               <button
                 type="button"
                 onClick={onOpenControl}
-                className="flex min-h-12 w-full items-center gap-2.5 rounded-[14px] bg-secondary px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="flex min-h-12 w-full items-center gap-2.5 rounded-xl bg-secondary px-3 py-2 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 <AirVent
                   className="size-[19px] shrink-0"

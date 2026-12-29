@@ -56,7 +56,7 @@ export function DeviceListItem({
   return (
     <div
       className={cn(
-        "flex items-center gap-2 rounded-[18px] border bg-card px-3 py-3 transition-colors",
+        "flex items-center gap-2 rounded-xl border bg-card px-3 py-3 transition-colors",
         !visible && "opacity-50",
         isDragOver && "border-foreground/30 bg-accent/40"
       )}

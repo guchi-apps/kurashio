@@ -161,7 +161,7 @@ export function EnergyHistoryPage() {
             使用量を取得できませんでした
           </p>
         ) : !breakdown ? (
-          <div className="rounded-[18px] bg-card p-4">
+          <div className="rounded-xl bg-card p-4">
             <EnergySkeletonFrame>
               <EnergyBarChartSkeleton bars={30} />
             </EnergySkeletonFrame>
@@ -173,7 +173,7 @@ export function EnergyHistoryPage() {
         ) : (
           <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_300px] md:items-start">
             <div className="flex min-w-0 flex-col gap-4">
-              <section className="flex flex-col gap-3 rounded-[18px] bg-card p-4">
+              <section className="flex flex-col gap-3 rounded-xl bg-card p-4">
                 <div className="flex flex-wrap items-baseline gap-x-2 tabular-nums">
                   <span className="text-xl font-bold">{formatKwh(visibleKwh)}</span>
                   <span className="text-sm text-muted-foreground">
@@ -211,7 +211,7 @@ export function EnergyHistoryPage() {
                 )}
               </section>
 
-              <section className="flex flex-col gap-1.5 rounded-[18px] bg-card p-4">
+              <section className="flex flex-col gap-1.5 rounded-xl bg-card p-4">
                 <div className="flex justify-between text-[11.5px] text-muted-foreground">
                   <span className="font-bold text-foreground">日別（表示中の範囲）</span>
                   <span>kWh / 円</span>
@@ -257,7 +257,7 @@ export function EnergyHistoryPage() {
               </section>
             </div>
 
-            <section className="flex flex-col rounded-[18px] bg-card p-4">
+            <section className="flex flex-col rounded-xl bg-card p-4">
               <div className="flex items-baseline justify-between pb-1">
                 <h2 className="text-[13px] font-bold">表示する機器</h2>
                 <button
