@@ -19,7 +19,7 @@
 保存先
 ------
 `app_settings` の `island_items` 1行（DB_MOCK は `data/island_items.json`）。DDL は要らない。
-`ui_settings` の `merged` には入れず、`filament._update()` と同じ排他で読み書きする。
+`ui_settings` の `merged` には入れず、専用の排他区間（`_update()`）で読み書きする。
 件数の上限（`MAX_ITEMS`・`MAX_RETIRED_KEYS`）と各項目の長さから、TEXT（64KB）を超えない。
 """
 
@@ -168,7 +168,7 @@ def _get_document(db: Optional[Session]) -> Dict[str, Any]:
 
 
 def _update(db: Optional[Session], mutate: Callable[[Dict[str, Any]], None]) -> Dict[str, Any]:
-    """読み込み・加工・書き戻しを1つの排他区間で行う（`filament._update()` と同じ形）。"""
+    """読み込み・加工・書き戻しを1つの排他区間で行う。"""
 
     def apply(raw: Any) -> Dict[str, Any]:
         document = _normalize_document(raw)

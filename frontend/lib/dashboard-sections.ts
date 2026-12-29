@@ -54,7 +54,6 @@ export const GARBAGE_CARD_KEY = "garbage";
 export const ENERGY_CARD_KEY = "energy";
 export const REMOTE_CARD_KEY = "remote";
 export const BILL_CARD_KEY = "bill";
-export const PRINTER_CARD_KEY = "printer";
 
 /**
  * 「電気の操作」だけは押すためのカードで、他は読むためのカード。
@@ -63,9 +62,6 @@ export const PRINTER_CARD_KEY = "printer";
  * 電気・ガス・水道料金は消費電力のすぐ後ろに置く。片方が「計測できている分」で
  * もう片方が「実際の請求」なので、離すと突き合わせられない。
  *
- * 3Dプリンターは末尾（#436）。読むだけのカードで、印刷していない時間のほうが長く、
- * 押して何かをするカードでもないため。
- *
  * これは**並べ替えるまでの既定**で、画面から変えた順は `life_card_order` に入る（#283）。
  */
 export const LIFE_CARDS: readonly LifeCardDefinition[] = [
@@ -73,7 +69,6 @@ export const LIFE_CARDS: readonly LifeCardDefinition[] = [
   { key: GARBAGE_CARD_KEY, label: "ゴミの日" },
   { key: ENERGY_CARD_KEY, label: "消費電力", accentVar: "--energy-color" },
   { key: BILL_CARD_KEY, label: "電気・ガス・水道料金", accentVar: "--bill-color" },
-  { key: PRINTER_CARD_KEY, label: "3Dプリンター", accentVar: "--printer-color" },
 ];
 
 export function getLifeCardLabel(key: string): string {

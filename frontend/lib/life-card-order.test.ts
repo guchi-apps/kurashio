@@ -11,7 +11,6 @@ import {
   ENERGY_CARD_KEY,
   GARBAGE_CARD_KEY,
   LIFE_CARDS,
-  PRINTER_CARD_KEY,
   REMOTE_CARD_KEY,
 } from "@/lib/dashboard-sections";
 
@@ -28,14 +27,12 @@ describe("life-card-order", () => {
         REMOTE_CARD_KEY,
         ENERGY_CARD_KEY,
         BILL_CARD_KEY,
-        PRINTER_CARD_KEY,
       ])
     ).toEqual([
       GARBAGE_CARD_KEY,
       REMOTE_CARD_KEY,
       ENERGY_CARD_KEY,
       BILL_CARD_KEY,
-      PRINTER_CARD_KEY,
     ]);
   });
 
@@ -50,6 +47,11 @@ describe("life-card-order", () => {
   // 掃除カードを廃止した（#865）。保存済みの並びに残る "cleaning" は落とす
   it("drops the removed cleaning card from a saved order", () => {
     expect(normalizeLifeCardOrder(["cleaning", GARBAGE_CARD_KEY])).not.toContain("cleaning");
+  });
+
+  // プリンターのカードは sekiso へ移して消した（#945）
+  it("drops the removed printer card from a saved order", () => {
+    expect(normalizeLifeCardOrder(["printer", GARBAGE_CARD_KEY])).not.toContain("printer");
   });
 
   it("drops unknown keys and duplicates", () => {

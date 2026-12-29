@@ -12,30 +12,12 @@ NOW = datetime.datetime(2026, 10, 24, 12, 0)
 AUTH = {"Authorization": "Bearer read-token"}
 
 
-def _spool(spool_id, **fields):
-    return {"id": spool_id, "name": f"架空のスプール {spool_id}", "material": "PLA", "net_g": 1000, **fields}
-
-
-FILAMENT = {
-    "active_id": "b",
-    "spools": [
-        _spool("a", material="PETG"),
-        _spool(
-            "b", color="#112233", purchased_on="2026-09-01", tare_g=150, memo="ノズル200℃\n乾燥50℃",
-            weighings=[{"date": "2026-10-01", "gross_g": 650, "recorded_at": "2026-10-01T10:00:00+09:00"}],
-            usages=[{"date": "2026-10-02", "grams": 50, "recorded_at": "2026-10-02T10:00:00+09:00"}],
-        ),
-        _spool("c", archived=True),
-    ],
-}
-
-
 def at(day, hour, minute=0):
     return datetime.datetime(2026, 10, day, hour, minute)
 
 
 def seed(session):
-    from backend import database, filament, ui_settings
+    from backend import database, ui_settings
 
     session.add_all(
         [
@@ -63,7 +45,6 @@ def seed(session):
     session.commit()
     session.add_all(
         [
-            database.AppSetting(setting_key=filament.SETTING_KEY, setting_value=json.dumps(FILAMENT)),
             database.AppSetting(
                 setting_key=ui_settings.SETTING_LIGHT_SOURCES,
                 setting_value=json.dumps({"1": {"kind": "illuminance"}}),
@@ -140,7 +121,7 @@ def test_catalog_follows_the_contract(aide):
     assert response.status_code == 200
     assert body["version"] == 1
     names = [source["name"] for source in body["sources"]]
-    assert names == ["sensor_history", "aircon_history", "daily_energy", "light_history", "filament_spools"]
+    assert names == ["sensor_history", "aircon_history", "daily_energy", "light_history"]
     for source in body["sources"]:
         assert source["description"] and source["fields"]
         for param in source["params"]:
@@ -203,28 +184,6 @@ def test_light_history_builds_segments(aide):
     ]
 
 
-def test_filament_spools_match_the_screen(aide):
-    items = query(aide, "filament_spools").json()["items"]
-
-    # 使用中が先。使い切りは指定しなければ出ない
-    assert [item["name"] for item in items] == ["架空のスプール b", "架空のスプール a"]
-    assert items[0] == {
-        "name": "架空のスプール b", "material": "PLA", "color": "#112233",
-        "purchasedOn": "2026-09-01", "netG": 1000, "remainingG": 450.0, "remainingPercent": 45,
-        "level": "ok", "lastWeighedOn": "2026-10-01", "active": True, "archived": False,
-        "memo": "ノズル200℃\n乾燥50℃",
-    }
-    assert items[1]["lastWeighedOn"] is None and items[1]["memo"] == ""
-
-
-def test_filament_spools_filters(aide):
-    archived = query(aide, "filament_spools", {"includeArchived": True}).json()["items"]
-    petg = query(aide, "filament_spools", {"material": "PETG"}).json()["items"]
-
-    assert [item["archived"] for item in archived] == [False, False, True]
-    assert [item["name"] for item in petg] == ["架空のスプール a"]
-
-
 def test_limit_sets_has_more_and_no_match_is_empty(aide):
     limited = query(aide, "sensor_history", limit=1).json()
     assert len(limited["items"]) == 1 and limited["hasMore"] is True
@@ -249,8 +208,6 @@ def test_limit_sets_has_more_and_no_match_is_empty(aide):
         ({"source": "daily_energy", "limit": 51}, 400),
         ({"source": "daily_energy", "params": {"to": "0001-01-01"}}, 400),
         ({"source": "daily_energy", "limit": True}, 400),
-        ({"source": "filament_spools", "params": {"includeArchived": "true"}}, 400),
-        ({"source": "filament_spools", "params": {"material": "木"}}, 400),
     ],
 )
 def test_bad_requests(aide, body, status):

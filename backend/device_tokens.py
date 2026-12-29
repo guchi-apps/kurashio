@@ -5,7 +5,7 @@
   端末はこのトークンだけで `GET /api/device/sensors` を読む。**書き込みの口は無い**
 - DBには**ハッシュだけ**を持つ（平文は発行時に1度だけ返す）。端末ごとに失効できる
 - 保存は `app_settings` の `device_tokens` 1行（DB_MOCK は `data/device_tokens.json`）。
-  マイグレーションは足していない。全操作は `_update()` の排他区間を通す（`filament.py` と同じ理由）
+  マイグレーションは足していない。全操作は `_update()` の排他区間を通す（行ロックとプロセス内ロックで、並行する更新の取りこぼしを防ぐ）
 """
 from __future__ import annotations
 
