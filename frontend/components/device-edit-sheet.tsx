@@ -78,7 +78,7 @@ export function DeviceEditSheet({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-[20px] bg-card shadow-lg">
+      <div className="flex max-h-[85vh] w-full max-w-md flex-col rounded-xl bg-card shadow-lg">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">{title}</h2>

@@ -130,7 +130,7 @@ export function EnergyRefetchSheet({ today, onClose, onCompleted }: EnergyRefetc
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-4">
-      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] bg-card shadow-lg sm:max-h-[85vh] sm:rounded-[20px]">
+      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-xl bg-card shadow-lg sm:max-h-[85vh] sm:rounded-xl">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
           <div className="min-w-0">
             <h2 className="truncate text-lg font-bold">データの再取得</h2>

@@ -244,7 +244,7 @@ export function EnergySourceNameSheet({
 
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center bg-black/40 sm:items-center sm:p-4">
-      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-[20px] bg-card shadow-lg sm:max-h-[85vh] sm:rounded-[20px]">
+      <div className="flex max-h-[85dvh] w-full max-w-md flex-col overflow-hidden rounded-t-xl bg-card shadow-lg sm:max-h-[85vh] sm:rounded-xl">
         <div className="flex shrink-0 items-center justify-between gap-3 border-b px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             <Zap

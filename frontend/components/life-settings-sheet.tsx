@@ -85,7 +85,7 @@ export function LifeSettingsSheet({
         role="dialog"
         aria-modal="true"
         aria-label={`${DASHBOARD_SECTION_LABELS.life}の設定`}
-        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-[20px] bg-card shadow-lg"
+        className="flex max-h-[85vh] w-full max-w-md flex-col overflow-hidden rounded-xl bg-card shadow-lg"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-2 border-b px-5 py-4">
@@ -113,7 +113,7 @@ export function LifeSettingsSheet({
                 <div
                   key={card.key}
                   className={cn(
-                    "flex items-center gap-2 rounded-[15px] border bg-background px-2.5 py-2.5 transition-colors",
+                    "flex items-center gap-2 rounded-xl border bg-background px-2.5 py-2.5 transition-colors",
                     !visible && "opacity-50",
                     dragOverIndex === index &&
                       dragIndex !== index &&

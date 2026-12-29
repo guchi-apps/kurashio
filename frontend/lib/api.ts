@@ -15,6 +15,7 @@ import {
   type DeviceDataLoadStatus,
   type DeviceInfo,
   type EnergyBreakdown,
+  type IslandGrowth,
   type EnergyHourly,
   type EnergyLinks,
   type EnergyKepcoImportResult,
@@ -633,6 +634,11 @@ export async function acknowledgeBambuPrinter(): Promise<BambuPrinterResponse> {
     throw new Error(body?.detail || `Request failed: ${res.status}`);
   }
   return res.json() as Promise<BambuPrinterResponse>;
+}
+
+/** ホームの島の成長（#944） */
+export async function fetchIslandGrowth(): Promise<IslandGrowth> {
+  return fetchJson<IslandGrowth>("/api/island");
 }
 
 /** フィラメント在庫。残量は計量と使用量からサーバーが計算して返す（#445） */

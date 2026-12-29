@@ -15,7 +15,7 @@ export function VersionHistoryDialog({ open, onClose }: VersionHistoryDialogProp
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-      <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-[20px] bg-card shadow-lg sm:rounded-[20px]">
+      <div className="flex max-h-[80vh] w-full max-w-md flex-col rounded-t-xl bg-card shadow-lg sm:rounded-xl">
         <div className="flex items-center justify-between border-b px-5 py-4">
           <div>
             <h2 className="text-lg font-bold">更新履歴</h2>

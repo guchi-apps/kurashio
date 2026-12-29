@@ -6,7 +6,7 @@ import type { ComingSoonCardDefinition } from "@/lib/dashboard-sections";
  */
 export function ComingSoonCard({ card }: { card: ComingSoonCardDefinition }) {
   return (
-    <div className="flex min-h-[74px] items-center gap-3 rounded-[18px] border border-dashed border-border bg-transparent px-4 py-3.5">
+    <div className="flex min-h-[74px] items-center gap-3 rounded-xl border border-dashed border-border bg-transparent px-4 py-3.5">
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm font-bold text-muted-foreground">{card.label}</span>
         <span className="text-xs leading-snug text-muted-foreground/80">

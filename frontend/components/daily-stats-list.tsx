@@ -133,7 +133,7 @@ export function DailyStatsList({
         return (
           <div
             key={dateKey}
-            className="rounded-[18px] bg-card px-4 py-4"
+            className="rounded-xl bg-card px-4 py-4"
           >
             <span className="text-[15px] font-bold">{dateLabel}</span>
             <div className="mt-3 flex flex-col gap-3">
@@ -210,7 +210,7 @@ export function DailyStatsList({
       {maxAvailableDays > dailyLimit && (
         <Button
           variant="outline"
-          className="mt-1 rounded-[18px] border-border bg-card text-muted-foreground"
+          className="mt-1 rounded-xl border-border bg-card text-muted-foreground"
           onClick={onLoadMore}
         >
           さらに表示する

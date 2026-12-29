@@ -949,7 +949,7 @@ export function DeviceVisibilityPage() {
                 );
               })
             ) : (
-              <p className="rounded-[18px] border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
+              <p className="rounded-xl border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
                 登録済みのデバイスがありません
               </p>
             )}
@@ -960,7 +960,7 @@ export function DeviceVisibilityPage() {
             <button
               type="button"
               onClick={() => setOutdoorSheet({ open: true, location: null })}
-              className="flex w-full items-center justify-center gap-1.5 rounded-[18px] border border-dashed py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed py-3 text-sm font-semibold text-foreground transition-colors hover:bg-accent"
             >
               <Plus className="size-4" strokeWidth={1.75} />
               地点を追加

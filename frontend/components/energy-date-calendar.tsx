@@ -60,7 +60,7 @@ export function EnergyDateCalendar({
         aria-modal="true"
         aria-label="日付を選ぶ"
         onClick={(event) => event.stopPropagation()}
-        className="flex w-full max-w-[340px] flex-col gap-3 rounded-t-[20px] bg-card px-4 pb-7 pt-4 shadow-lg sm:max-w-[320px] sm:rounded-[20px] sm:pb-4"
+        className="flex w-full max-w-[340px] flex-col gap-3 rounded-t-xl bg-card px-4 pb-7 pt-4 shadow-lg sm:max-w-[320px] sm:rounded-xl sm:pb-4"
       >
         <div className="flex items-center justify-between">
           <button
