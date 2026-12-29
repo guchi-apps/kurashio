@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { RemoteCard } from "@/components/remote-card";
+import { RemoteCard, remoteButtonStatusClass } from "@/components/remote-card";
 import type { RemoteButtons } from "@/lib/remote";
 
 const buttons: RemoteButtons = {
@@ -234,4 +234,16 @@ describe("RemoteCard", () => {
     expect(html).toContain("リビング");
     expect(html).not.toContain("冷房 26.0℃");
   });
+});
+
+describe("remoteButtonStatusClass", () => {
+  it.each(["sent", "failed"] as const)(
+    "%s の間は、マウスを乗せても濃い背景に戻らない",
+    (status) => {
+      const classes = remoteButtonStatusClass(status).split(" ");
+      const background = classes.find((name) => name.startsWith("bg-"));
+      expect(classes).toContain(`hover:${background}`);
+      expect(classes).not.toContain("hover:bg-primary/90");
+    }
+  );
 });
