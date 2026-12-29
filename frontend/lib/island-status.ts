@@ -8,6 +8,9 @@ import {
   isAirconPowerOff,
   type AirconData,
   type EnergyBreakdown,
+  type IslandApplianceKind,
+  type IslandAppliances,
+  type IslandApplianceSetting,
   type LatestData,
   type OutdoorLocationWeather,
 } from "@/lib/types";
@@ -71,6 +74,8 @@ export interface IslandSource {
   weather: OutdoorLocationWeather | null;
   aircon: AirconData | null;
   garbage: GarbageSchedule | null;
+  /** 物干し・ノートPCに割り当てたプラグ */
+  appliances: IslandAppliances;
 }
 
 export interface IslandLive {
@@ -81,7 +86,16 @@ export interface IslandLive {
   aircon: IslandAircon | null;
   /** ゴミの日の前夜〜収集時刻のあいだだけ、その日の予定 */
   garbageDay: GarbageDay | null;
+  /** 物干し（乾燥機）。割り当てが無ければ null（置かない） */
+  dryer: boolean | null;
+  /** 机とノートPC。割り当てが無ければ null（置かない） */
+  pc: boolean | null;
 }
+
+export const DEFAULT_ISLAND_THRESHOLDS_W: Record<IslandApplianceKind, number> = {
+  dryer: 100,
+  pc: 30,
+};
 
 /** この風速（m/s）から雲を速く、雨を斜めにする */
 export const ISLAND_WINDY_MPS = 7;
@@ -101,6 +115,19 @@ function sumFreshWatts(energy: EnergyBreakdown | null, now: Date): number | null
     (row) => row.power_w != null && isFresh(row.power_updated_at, now, ROOM_APPLIANCE_FRESHNESS_MS)
   );
   return fresh.length ? fresh.reduce((sum, row) => sum + (row.power_w ?? 0), 0) : null;
+}
+
+/** 割り当てたプラグが動いているか。値が古い・無いときは止まっているとみなす */
+function resolveAppliance(
+  setting: IslandApplianceSetting | undefined,
+  energy: EnergyBreakdown | null,
+  now: Date
+): boolean | null {
+  if (!setting) return null;
+  const row = energy?.sources.find((source) => source.source === setting.source);
+  if (row?.power_w == null) return false;
+  if (!isFresh(row.power_updated_at, now, ROOM_APPLIANCE_FRESHNESS_MS)) return false;
+  return row.power_w >= setting.threshold_w;
 }
 
 function resolveWeather(icon: string | null | undefined): IslandWeather {
@@ -152,6 +179,8 @@ export function resolveIslandLive(source: IslandSource, now: Date): IslandLive {
     windy: (weather?.wind_speed ?? 0) >= ISLAND_WINDY_MPS,
     aircon: resolveAircon(source.aircon, now),
     garbageDay: resolveGarbageNotice(source.garbage, now),
+    dryer: resolveAppliance(source.appliances.dryer, source.energy, now),
+    pc: resolveAppliance(source.appliances.pc, source.energy, now),
   };
 }
 

@@ -7,7 +7,7 @@ function render(loaded: boolean): string {
     <IslandHero
       readings={null}
       loaded={loaded}
-      source={{ energy: null, weather: null, aircon: null, garbage: null }}
+      source={{ energy: null, weather: null, aircon: null, garbage: null, appliances: {} }}
       lightStatus={null}
       onOpenSensor={() => {}}
     />

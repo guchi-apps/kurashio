@@ -11,7 +11,9 @@ import {
   CLOUD_ROWS,
   drawCampfire,
   drawCoolBreeze,
+  drawDesk,
   drawHeavyClouds,
+  drawLaundry,
   drawLighthouse,
   drawRain,
   drawSnow,
@@ -59,6 +61,7 @@ export const PALETTE: Record<string, readonly [string, string, string]> = {
   c: ["#d7f2e9", "#ffda9b", "#495782"], // 雲
   u: ["#fff9e9", "#ffe79b", "#fff6d9"], // 太陽・月
   W: ["#fff9e9", "#fff6d9", "#fff6d9"], // シオ・花
+  B: ["#5a8fc7", "#7a77a8", "#4a6a9c"], // 洗濯物の青
   p: ["#ff9c84", "#f48b78", "#ff9c84"],
   r: ["#ee6b4d", "#f46138", "#b35750"], // 屋根・実・ハート
   R: ["#c4513d", "#af3940", "#733853"],
@@ -145,6 +148,9 @@ export interface IslandSceneOptions {
   windmillTurn: number;
   notice: IslandNotice | null;
   aircon: IslandAircon | null;
+  /** 物干しと机。null なら置かない。true のあいだだけ動く */
+  dryer: boolean | null;
+  pc: boolean | null;
 }
 
 /** 島を色番号の配列に描く。長さは `columns × ISLAND_HEIGHT` */
@@ -234,6 +240,8 @@ export function drawIslandScene(options: IslandSceneOptions): string[] {
   drawRows(BOAT_ROWS, 108, 103 + (Math.floor(frame / 8) % 2));
 
   if (options.aircon === "heat") drawCampfire(brush, frame);
+  if (options.dryer != null) drawLaundry(brush, options.dryer, frame);
+  if (options.pc != null) drawDesk(brush, options.pc, frame);
   drawShio(put, drawRows, { mood, frame, greetFrame });
   if (options.aircon === "cool") drawCoolBreeze(brush, frame);
   if (weather === "rain") drawRain(brush, columns, left, frame, windy);

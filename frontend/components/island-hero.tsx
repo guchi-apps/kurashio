@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { LightStatusBadge } from "@/components/light-status-badge";
+import { SettingsIconButton } from "@/components/ui/settings-icon-button";
 import { formatMetricNumber, getCo2Level } from "@/lib/device-metrics";
 import { formatUpdatedAt } from "@/lib/format-updated-at";
 import {
@@ -40,6 +41,8 @@ function IslandCanvas({
   notice,
   aircon,
   lightOn,
+  dryer,
+  pc,
   greeting,
   onGreet,
 }: {
@@ -52,6 +55,8 @@ function IslandCanvas({
   notice: IslandNotice | null;
   aircon: IslandAircon | null;
   lightOn: boolean;
+  dryer: boolean | null;
+  pc: boolean | null;
   greeting: boolean;
   onGreet: () => void;
 }) {
@@ -100,6 +105,8 @@ function IslandCanvas({
         windy,
         notice,
         aircon,
+        dryer,
+        pc,
         windmillTurn: turnRef.current,
         frame: frameRef.current,
         // 止め絵では、跳ねずに笑顔とハートだけを出す
@@ -116,7 +123,7 @@ function IslandCanvas({
       draw();
     }, FRAME_MS);
     return () => clearInterval(timer);
-  }, [columns, time, mood, weather, windy, windmillSpeed, notice, aircon, lightOn, greeting, visible]);
+  }, [columns, time, mood, weather, windy, windmillSpeed, notice, aircon, lightOn, dryer, pc, greeting, visible]);
 
   return (
     <button
@@ -184,6 +191,8 @@ export interface IslandHeroProps {
   /** 「約120分間データなし」など */
   statusNote?: string;
   onOpenSensor: (deviceId: number) => void;
+  /** 物干し・ノートPCの割り当てを開く。前回のデータを出しているあいだは渡さない */
+  onOpenSettings?: () => void;
 }
 
 /** ホームの先頭に出す島と、いまの部屋の数値（#944） */
@@ -194,6 +203,7 @@ export function IslandHero({
   lightStatus,
   statusNote,
   onOpenSensor,
+  onOpenSettings,
 }: IslandHeroProps) {
   const [now, setNow] = useState(() => new Date());
   const [greeting, setGreeting] = useState(false);
@@ -232,6 +242,8 @@ export function IslandHero({
         windmillSpeed={windmillStep(live.watts)}
         notice={resolveIslandNotice(mood, live)}
         aircon={live.aircon}
+        dryer={live.dryer}
+        pc={live.pc}
         // 分からないときは灯しておく（消灯とは言い切らない）
         lightOn={lightStatus?.status !== "off"}
         greeting={greeting}
@@ -256,11 +268,16 @@ export function IslandHero({
               </span>
               {lightStatus && <LightStatusBadge result={lightStatus} />}
             </p>
-            {main && (
-              <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
-                {formatUpdatedAt(parseDataTimestamp(main.latest?.datetime), now)} 更新
-              </span>
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+              {main && (
+                <span className="text-xs tabular-nums text-muted-foreground">
+                  {formatUpdatedAt(parseDataTimestamp(main.latest?.datetime), now)} 更新
+                </span>
+              )}
+              {onOpenSettings && (
+                <SettingsIconButton label="島の家電の設定" onClick={onOpenSettings} />
+              )}
+            </div>
           </div>
           {statusNote && (
             <p className="text-xs font-medium text-amber-800 dark:text-amber-300">{statusNote}</p>

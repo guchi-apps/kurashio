@@ -21,7 +21,11 @@ import {
 } from "@/lib/visible-devices";
 import { normalizeRoomLayout, type RoomLayout } from "@/lib/room-layout";
 import { fetchUiSettings, updateUiSettings } from "@/lib/api";
-import { DASHBOARD_SENSOR_DEVICE_IDS, type LightSource } from "@/lib/types";
+import {
+  DASHBOARD_SENSOR_DEVICE_IDS,
+  type IslandAppliances,
+  type LightSource,
+} from "@/lib/types";
 
 const LEGACY_DISPLAY_ORDER_KEY = "myroom_display_order";
 const LEGACY_CHART_COLORS_KEY = "myroom_chart_colors";
@@ -55,6 +59,7 @@ export async function loadUiSettingsFromServer(
   lightThresholds: Record<string, number>;
   lightSources: Record<string, LightSource>;
   roomLayout: RoomLayout;
+  islandAppliances: IslandAppliances;
 }> {
   discardLegacyLocalStorage();
   const settings = await fetchUiSettings();
@@ -85,6 +90,7 @@ export async function loadUiSettingsFromServer(
     lightThresholds: settings.light_thresholds ?? {},
     lightSources: settings.light_sources ?? {},
     roomLayout: normalizeRoomLayout(settings.room_layout),
+    islandAppliances: settings.island_appliances ?? {},
   };
 }
 
@@ -145,6 +151,12 @@ export async function saveRoomLayoutToServer(layout: RoomLayout): Promise<void> 
   await updateUiSettings({ room_layout: layout });
 }
 
+export async function saveIslandAppliancesToServer(
+  appliances: IslandAppliances
+): Promise<void> {
+  await updateUiSettings({ island_appliances: appliances });
+}
+
 export function getDefaultUiSettings(
   sensorDeviceIds: readonly number[] = DASHBOARD_SENSOR_DEVICE_IDS,
   outdoor: OutdoorOrderContext = EMPTY_OUTDOOR_ORDER_CONTEXT
@@ -159,5 +171,6 @@ export function getDefaultUiSettings(
     lightThresholds: {} as Record<string, number>,
     lightSources: {} as Record<string, LightSource>,
     roomLayout: normalizeRoomLayout(null),
+    islandAppliances: {} as IslandAppliances,
   };
 }

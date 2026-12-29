@@ -197,7 +197,20 @@ export interface UiSettings {
    * ゾーンの一覧・寸法の正は `lib/room-layout.ts` で、ここには紐付けだけが入る
    */
   room_layout: RoomLayoutSetting;
+  /** ホームの島の物干し・ノートPCに割り当てたスマートプラグ（#955）。使わない機器はキーを持たない */
+  island_appliances?: IslandAppliances;
 }
+
+export type IslandApplianceKind = "dryer" | "pc";
+
+export interface IslandApplianceSetting {
+  /** `tapo:…`（`EnergySourceRow.source`） */
+  source: string;
+  /** この消費電力（W）以上なら動いているとみなす */
+  threshold_w: number;
+}
+
+export type IslandAppliances = Partial<Record<IslandApplianceKind, IslandApplianceSetting>>;
 
 /** `UiSettings.room_layout` の中身。詳しくは `lib/room-layout.ts` */
 export interface RoomLayoutSetting {

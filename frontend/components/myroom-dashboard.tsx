@@ -13,6 +13,7 @@ import { SettingsIconButton } from "@/components/ui/settings-icon-button";
 import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { LoginScreen } from "@/components/login-screen";
 import { IslandHero } from "@/components/island-hero";
+import { IslandSettingsSheet } from "@/components/island-settings-sheet";
 import { RoomRow, type MetricsDisplayState } from "@/components/room-row";
 import { ShioMark } from "@/components/shio-mark";
 import { TrendPanel } from "@/components/trend-panel";
@@ -139,7 +140,9 @@ import {
   getDefaultUiSettings,
   saveHiddenDevicesToServer,
   saveLifeCardOrderToServer,
+  saveIslandAppliancesToServer,
 } from "@/lib/ui-settings-client";
+import { pickRenamableEnergySources } from "@/lib/energy";
 import {
   applyDailyStatsInheritance,
   getLocationName,
@@ -170,6 +173,7 @@ import {
   type DeviceDataLoadStatus,
   type DeviceInfo,
   type EnergyBreakdown,
+  type IslandAppliances,
   type LatestData,
   type OutdoorLocationEntry,
   type OutdoorLocationWeather,
@@ -263,6 +267,8 @@ export function MyRoomDashboard() {
     buildDefaultLifeCardOrder()
   );
   const [lifeSettingsOpen, setLifeSettingsOpen] = useState(false);
+  const [islandAppliances, setIslandAppliances] = useState<IslandAppliances>({});
+  const [islandSettingsOpen, setIslandSettingsOpen] = useState(false);
   const [remoteSheetOpen, setRemoteSheetOpen] = useState(false);
   const [chartColors, setChartColors] = useState<ChartColorSettings>(() =>
     buildDefaultChartColors()
@@ -429,6 +435,7 @@ export function MyRoomDashboard() {
       if (ui && !uiSettingsLoadedRef.current) {
         setDisplayOrder(ui.displayOrder);
         setLifeCardOrder(ui.lifeCardOrder);
+        setIslandAppliances(ui.islandAppliances ?? {});
         setChartColors(ui.chartColors);
         setHiddenDeviceKeys(new Set(ui.hiddenDeviceKeys));
         setStaleAlertExcludedKeys(new Set(ui.staleAlertExcludedKeys));
@@ -476,6 +483,7 @@ export function MyRoomDashboard() {
       const settings = await loadUiSettingsFromServer(sensorDeviceIds, outdoorOrderContext);
       setDisplayOrder(settings.displayOrder);
       setLifeCardOrder(settings.lifeCardOrder);
+      setIslandAppliances(settings.islandAppliances);
       setChartColors(settings.chartColors);
       setHiddenDeviceKeys(settings.hiddenDeviceKeys);
       setStaleAlertExcludedKeys(settings.staleAlertExcludedKeys);
@@ -491,6 +499,16 @@ export function MyRoomDashboard() {
     (order: string[]) => {
       setLifeCardOrder(order);
       void saveLifeCardOrderToServer(order).catch((err) => {
+        if (err instanceof AuthError) setIsAuthenticated(false);
+      });
+    },
+    [setIsAuthenticated]
+  );
+
+  const handleIslandAppliancesChange = useCallback(
+    (appliances: IslandAppliances) => {
+      setIslandAppliances(appliances);
+      void saveIslandAppliancesToServer(appliances).catch((err) => {
         if (err instanceof AuthError) setIsAuthenticated(false);
       });
     },
@@ -592,6 +610,7 @@ export function MyRoomDashboard() {
         if (settings) {
           setDisplayOrder(settings.displayOrder);
           setLifeCardOrder(settings.lifeCardOrder);
+          setIslandAppliances(settings.islandAppliances);
           setChartColors(settings.chartColors);
           setHiddenDeviceKeys(settings.hiddenDeviceKeys);
           setStaleAlertExcludedKeys(settings.staleAlertExcludedKeys);
@@ -775,6 +794,7 @@ export function MyRoomDashboard() {
       uiSettings: {
         displayOrder,
         lifeCardOrder,
+        islandAppliances,
         chartColors,
         hiddenDeviceKeys: [...hiddenDeviceKeys],
         staleAlertExcludedKeys: [...staleAlertExcludedKeys],
@@ -798,6 +818,7 @@ export function MyRoomDashboard() {
     showingCachedData,
     displayOrder,
     lifeCardOrder,
+    islandAppliances,
     chartColors,
     hiddenDeviceKeys,
     staleAlertExcludedKeys,
@@ -1271,7 +1292,9 @@ export function MyRoomDashboard() {
                 : resolveOutdoorWeather(primaryOutdoorLocation),
             aircon: showingCachedData ? null : airconLatest,
             garbage: garbageSchedule,
+            appliances: islandAppliances,
           }}
+          onOpenSettings={showingCachedData ? undefined : () => setIslandSettingsOpen(true)}
           lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
           statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
           onOpenSensor={openDevicePanel}
@@ -1551,6 +1574,13 @@ export function MyRoomDashboard() {
         </p>
       </div>
 
+      <IslandSettingsSheet
+        open={islandSettingsOpen}
+        sources={pickRenamableEnergySources(energyBreakdown?.sources ?? [])}
+        value={islandAppliances}
+        onChange={handleIslandAppliancesChange}
+        onClose={() => setIslandSettingsOpen(false)}
+      />
       <LifeSettingsSheet
         open={lifeSettingsOpen}
         order={lifeCardOrder}
