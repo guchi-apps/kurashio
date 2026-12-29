@@ -13,6 +13,7 @@ import { SettingsIconButton } from "@/components/ui/settings-icon-button";
 import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { LoginScreen } from "@/components/login-screen";
 import { IslandHero } from "@/components/island-hero";
+import { IslandSettingsSheet } from "@/components/island-settings-sheet";
 import { RoomRow, type MetricsDisplayState } from "@/components/room-row";
 import { ShioMark } from "@/components/shio-mark";
 import { TrendPanel } from "@/components/trend-panel";
@@ -37,7 +38,6 @@ import {
   fetchDevices,
   fetchEnergyBreakdown,
   fetchFilament,
-  fetchIslandGrowth,
   fetchGarbageSchedule,
   fetchOutdoorLocations,
   fetchOutdoorLocationsWeather,
@@ -140,7 +140,9 @@ import {
   getDefaultUiSettings,
   saveHiddenDevicesToServer,
   saveLifeCardOrderToServer,
+  saveIslandAppliancesToServer,
 } from "@/lib/ui-settings-client";
+import { pickRenamableEnergySources } from "@/lib/energy";
 import {
   applyDailyStatsInheritance,
   getLocationName,
@@ -171,7 +173,7 @@ import {
   type DeviceDataLoadStatus,
   type DeviceInfo,
   type EnergyBreakdown,
-  type IslandGrowth,
+  type IslandAppliances,
   type LatestData,
   type OutdoorLocationEntry,
   type OutdoorLocationWeather,
@@ -246,9 +248,6 @@ export function MyRoomDashboard() {
   // フィラメント在庫（#445）。プリンターの接続とは別に取り、取れなかったときは欄を出さない
   const [filament, setFilament] = useState<FilamentPayload | null>(null);
   const [filamentOpen, setFilamentOpen] = useState(false);
-  // 島の成長（#944）。取れなかったときは前回の値のまま。それも無ければ島を出さない
-  // （1日目として描くと、成長が巻き戻ったように見える）
-  const [island, setIsland] = useState<IslandGrowth | null>(null);
   const [remoteButtons, setRemoteButtons] = useState<RemoteButtons | null>(null);
   const [remoteError, setRemoteError] = useState(false);
   const [energyBreakdown, setEnergyBreakdown] = useState<EnergyBreakdown | null>(null);
@@ -268,6 +267,8 @@ export function MyRoomDashboard() {
     buildDefaultLifeCardOrder()
   );
   const [lifeSettingsOpen, setLifeSettingsOpen] = useState(false);
+  const [islandAppliances, setIslandAppliances] = useState<IslandAppliances>({});
+  const [islandSettingsOpen, setIslandSettingsOpen] = useState(false);
   const [remoteSheetOpen, setRemoteSheetOpen] = useState(false);
   const [chartColors, setChartColors] = useState<ChartColorSettings>(() =>
     buildDefaultChartColors()
@@ -434,6 +435,7 @@ export function MyRoomDashboard() {
       if (ui && !uiSettingsLoadedRef.current) {
         setDisplayOrder(ui.displayOrder);
         setLifeCardOrder(ui.lifeCardOrder);
+        setIslandAppliances(ui.islandAppliances ?? {});
         setChartColors(ui.chartColors);
         setHiddenDeviceKeys(new Set(ui.hiddenDeviceKeys));
         setStaleAlertExcludedKeys(new Set(ui.staleAlertExcludedKeys));
@@ -447,7 +449,6 @@ export function MyRoomDashboard() {
         setRemoteButtons((prev) => prev ?? life.remoteButtons);
         setBillSummary((prev) => prev ?? life.billSummary);
         setFilament((prev) => prev ?? life.filament);
-        setIsland((prev) => prev ?? life.island ?? null);
         setSensorStatuses((prev) => (prev.length ? prev : life.sensorStatuses));
         setStaleThresholdMinutes((prev) => prev ?? life.staleThresholdMinutes);
       }
@@ -482,6 +483,7 @@ export function MyRoomDashboard() {
       const settings = await loadUiSettingsFromServer(sensorDeviceIds, outdoorOrderContext);
       setDisplayOrder(settings.displayOrder);
       setLifeCardOrder(settings.lifeCardOrder);
+      setIslandAppliances(settings.islandAppliances);
       setChartColors(settings.chartColors);
       setHiddenDeviceKeys(settings.hiddenDeviceKeys);
       setStaleAlertExcludedKeys(settings.staleAlertExcludedKeys);
@@ -497,6 +499,16 @@ export function MyRoomDashboard() {
     (order: string[]) => {
       setLifeCardOrder(order);
       void saveLifeCardOrderToServer(order).catch((err) => {
+        if (err instanceof AuthError) setIsAuthenticated(false);
+      });
+    },
+    [setIsAuthenticated]
+  );
+
+  const handleIslandAppliancesChange = useCallback(
+    (appliances: IslandAppliances) => {
+      setIslandAppliances(appliances);
+      void saveIslandAppliancesToServer(appliances).catch((err) => {
         if (err instanceof AuthError) setIsAuthenticated(false);
       });
     },
@@ -598,6 +610,7 @@ export function MyRoomDashboard() {
         if (settings) {
           setDisplayOrder(settings.displayOrder);
           setLifeCardOrder(settings.lifeCardOrder);
+          setIslandAppliances(settings.islandAppliances);
           setChartColors(settings.chartColors);
           setHiddenDeviceKeys(settings.hiddenDeviceKeys);
           setStaleAlertExcludedKeys(settings.staleAlertExcludedKeys);
@@ -675,7 +688,6 @@ export function MyRoomDashboard() {
           bills,
           bambu,
           filamentData,
-          islandData,
           outdoorList,
           outdoorWeathers,
         ] = await Promise.all([
@@ -687,7 +699,6 @@ export function MyRoomDashboard() {
           fetchBillsSummary().catch(() => null),
           fetchBambuPrinter().catch(() => null),
           fetchFilament().catch(() => null),
-          fetchIslandGrowth().catch(() => null),
           fetchOutdoorLocations().catch(() => null),
           fetchOutdoorLocationsWeather().catch(() => null),
         ]);
@@ -716,7 +727,6 @@ export function MyRoomDashboard() {
         if (bambu) setBambuPrinter(bambu);
         setBambuError(bambu == null);
         if (filamentData) setFilament(filamentData);
-        if (islandData) setIsland(islandData);
         // 地点そのものは `/devices` からしか変わらないので、取れなかったときは前回を残す
         if (outdoorList) setOutdoorLocations(outdoorList);
         if (outdoorWeathers) {
@@ -784,6 +794,7 @@ export function MyRoomDashboard() {
       uiSettings: {
         displayOrder,
         lifeCardOrder,
+        islandAppliances,
         chartColors,
         hiddenDeviceKeys: [...hiddenDeviceKeys],
         staleAlertExcludedKeys: [...staleAlertExcludedKeys],
@@ -795,7 +806,6 @@ export function MyRoomDashboard() {
         remoteButtons,
         billSummary,
         filament,
-        island,
         sensorStatuses,
         staleThresholdMinutes,
       },
@@ -808,6 +818,7 @@ export function MyRoomDashboard() {
     showingCachedData,
     displayOrder,
     lifeCardOrder,
+    islandAppliances,
     chartColors,
     hiddenDeviceKeys,
     staleAlertExcludedKeys,
@@ -817,7 +828,6 @@ export function MyRoomDashboard() {
     remoteButtons,
     billSummary,
     filament,
-    island,
     sensorStatuses,
     staleThresholdMinutes,
     sensorDeviceIds,
@@ -1271,9 +1281,20 @@ export function MyRoomDashboard() {
       {/* 島はスマホでは画面の幅いっぱい。広い画面では本文と同じ幅に収め、数値を右に並べる（#944） */}
       <div className="mx-auto w-full lg:max-w-[1280px] lg:px-8 lg:pt-1">
         <IslandHero
-          days={island?.days ?? null}
           readings={islandReadings}
           loaded={dashboardDataLoaded}
+          source={{
+            // 前回のデータは「いま」ではないので、日付で照らせるゴミの日のほかは渡さない
+            energy: showingCachedData ? null : energyBreakdown,
+            weather:
+              showingCachedData || !primaryOutdoorLocation
+                ? null
+                : resolveOutdoorWeather(primaryOutdoorLocation),
+            aircon: showingCachedData ? null : airconLatest,
+            garbage: garbageSchedule,
+            appliances: islandAppliances,
+          }}
+          onOpenSettings={showingCachedData ? undefined : () => setIslandSettingsOpen(true)}
           lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
           statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
           onOpenSensor={openDevicePanel}
@@ -1553,6 +1574,13 @@ export function MyRoomDashboard() {
         </p>
       </div>
 
+      <IslandSettingsSheet
+        open={islandSettingsOpen}
+        sources={pickRenamableEnergySources(energyBreakdown?.sources ?? [])}
+        value={islandAppliances}
+        onChange={handleIslandAppliancesChange}
+        onClose={() => setIslandSettingsOpen(false)}
+      />
       <LifeSettingsSheet
         open={lifeSettingsOpen}
         order={lifeCardOrder}

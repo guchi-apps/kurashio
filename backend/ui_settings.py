@@ -1,4 +1,5 @@
 import json
+import math
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
@@ -44,6 +45,13 @@ SETTING_ROOM_ANOMALY_REMINDER_MINUTES = "room_anomaly_reminder_minutes"
 #: 部屋の3Dビュー（#399）で、3D上の場所とセンサー・エアコンを結ぶ対応表。
 #: {"zones": [{"key": "ldk", "device_id": 1, "ac_id": 1}, ...]}
 SETTING_ROOM_LAYOUT = "room_layout"
+#: ホームの島の物干し・ノートPCを動かすスマートプラグ（#955）。
+#: {"dryer": {"source": "tapo:…", "threshold_w": 100}, "pc": {...}}。使わない機器はキーを持たない
+SETTING_ISLAND_APPLIANCES = "island_appliances"
+#: 機器ごとの「動いている」とみなすW数の既定値。待機電力があるので /room の3Wは使わない
+DEFAULT_ISLAND_THRESHOLDS_W = {"dryer": 100.0, "pc": 30.0}
+MIN_ISLAND_THRESHOLD_W = 1.0
+MAX_ISLAND_THRESHOLD_W = 5000.0
 
 DEFAULT_DISPLAY_ORDER = ["device:1", "device:2", "outdoor", "aircon"]
 
@@ -128,6 +136,7 @@ def _default_settings() -> Dict[str, Any]:
         # フロント側の `lib/room-layout.ts` の ROOM_ZONE_DEFS なので、既定の紐付けは
         # ここに持たない（`life_card_order` と同じ分担・#283）
         SETTING_ROOM_LAYOUT: {"zones": []},
+        SETTING_ISLAND_APPLIANCES: {},
     }
 
 
@@ -584,6 +593,30 @@ def _string_list(raw: Any) -> List[str]:
     return values
 
 
+def _normalize_island_appliances(raw: Any) -> Dict[str, Dict[str, Any]]:
+    """島の家電の割り当て（#955）。取得元が無いものは落とし、読めないW数は既定にする。"""
+    if not isinstance(raw, dict):
+        return {}
+
+    normalized: Dict[str, Dict[str, Any]] = {}
+    for kind, default in DEFAULT_ISLAND_THRESHOLDS_W.items():
+        entry = raw.get(kind)
+        if not isinstance(entry, dict):
+            continue
+        source = entry.get("source")
+        if not isinstance(source, str) or not source.strip():
+            continue
+        try:
+            threshold = float(entry.get("threshold_w"))
+        except (TypeError, ValueError):
+            threshold = default
+        if not math.isfinite(threshold):
+            threshold = default
+        threshold = max(MIN_ISLAND_THRESHOLD_W, min(MAX_ISLAND_THRESHOLD_W, threshold))
+        normalized[kind] = {"source": source.strip(), "threshold_w": round(threshold, 1)}
+    return normalized
+
+
 def _normalize_settings(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
     defaults = _default_settings()
     if not raw:
@@ -652,6 +685,9 @@ def _normalize_settings(raw: Optional[Dict[str, Any]]) -> Dict[str, Any]:
         ),
         SETTING_ROOM_LAYOUT: _normalize_room_layout(
             raw.get(SETTING_ROOM_LAYOUT, defaults[SETTING_ROOM_LAYOUT])
+        ),
+        SETTING_ISLAND_APPLIANCES: _normalize_island_appliances(
+            raw.get(SETTING_ISLAND_APPLIANCES)
         ),
     }
 
@@ -794,6 +830,9 @@ def save_settings(
         ),
         SETTING_ROOM_LAYOUT: updates.get(
             SETTING_ROOM_LAYOUT, current.get(SETTING_ROOM_LAYOUT, {"zones": []})
+        ),
+        SETTING_ISLAND_APPLIANCES: updates.get(
+            SETTING_ISLAND_APPLIANCES, current.get(SETTING_ISLAND_APPLIANCES, {})
         ),
     }
     normalized = _normalize_settings(merged)

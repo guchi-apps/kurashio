@@ -332,6 +332,7 @@ def test_delete_spool_clears_active(store):
 def test_usage_overflow_drops_only_records_that_do_not_matter(store, monkeypatch):
     monkeypatch.setattr(filament, "MAX_USAGES", 3)
     spool_id = add(current_gross_g=1000)["spools"][0]["id"]
+    filament.record_weighing(spool_id, 990, today=TODAY, now=NOW)
     for day in ("2026-09-01", "2026-09-02", "2026-09-03"):
         filament.record_usage(spool_id, 5, date=day, today=TODAY, now=NOW)
     # 3件とも計量（9/21・13:30）より前なので数えない。4件目を足すと古いものから落ちる
@@ -349,6 +350,38 @@ def test_usage_overflow_refuses_when_every_record_counts(store, monkeypatch):
     filament.record_usage(spool_id, 5, date="2026-09-02", today=TODAY, now=NOW)
     with pytest.raises(filament.FilamentError):
         filament.record_usage(spool_id, 5, date="2026-09-03", today=TODAY, now=NOW)
+
+
+@pytest.mark.parametrize("limit", ["MAX_USAGES", "MAX_DOCUMENT_BYTES"])
+def test_cancelling_the_latest_weighing_keeps_the_remaining_amount(store, monkeypatch, limit):
+    """上限で古い記録を落としたあと直近の計量を取り消しても、残量が多く出ない（#949）。"""
+    spool_id = add(current_gross_g=1000)["spools"][0]["id"]
+    hour = datetime.timedelta(hours=1)
+    filament.record_usage(spool_id, 5, date="2026-09-01", today=TODAY, now=NOW)
+    filament.record_weighing(spool_id, 900, today=TODAY, now=NOW + hour)
+    # 直前と直近の計量の間の使用量。直近の計量を取り消すと引く対象に戻る
+    filament.record_usage(spool_id, 30, today=TODAY, now=NOW + 2 * hour)
+    document = filament.record_weighing(spool_id, 800, today=TODAY, now=NOW + 3 * hour)
+    latest_id = document["spools"][0]["weighings"][-1]["id"]
+    if limit == "MAX_USAGES":
+        monkeypatch.setattr(filament, limit, 2)
+    else:
+        monkeypatch.setattr(filament, limit, _saved_bytes() + 10)
+
+    filament.record_usage(spool_id, 1, today=TODAY, now=NOW + 4 * hour)
+    document = filament.remove_weighing(spool_id, latest_id)
+
+    # 900 - 152 - 30 - 1
+    assert filament.compute_remaining(document["spools"][0])["remaining_g"] == 717
+
+
+def test_usage_overflow_keeps_records_when_there_is_only_one_weighing(store, monkeypatch):
+    """1件だけの計量を取り消すと初期量が基準になるので、使用量は落とさない（#949）。"""
+    monkeypatch.setattr(filament, "MAX_USAGES", 1)
+    spool_id = add(current_gross_g=1000)["spools"][0]["id"]
+    filament.record_usage(spool_id, 5, date="2026-09-01", today=TODAY, now=NOW)
+    with pytest.raises(filament.FilamentError):
+        filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
 
 
 def test_payload_puts_archived_spools_last(store):
@@ -762,6 +795,7 @@ def test_memos_beyond_the_size_limit_are_refused_and_nothing_is_written(store, m
 
 def test_old_uncounted_records_are_dropped_to_fit_the_size_limit(store, monkeypatch):
     spool_id = add(current_gross_g=1000)["spools"][0]["id"]
+    filament.record_weighing(spool_id, 990, today=TODAY, now=NOW)
     for day in ("2026-09-01", "2026-09-02", "2026-09-03"):
         filament.record_usage(spool_id, 5, date=day, today=TODAY, now=NOW)
     monkeypatch.setattr(filament, "MAX_DOCUMENT_BYTES", _saved_bytes() + 10)

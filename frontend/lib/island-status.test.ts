@@ -4,9 +4,16 @@ import {
   fitIslandCanvas,
   getTimeOfDay,
   pickIslandReadings,
+  resolveGarbageNotice,
+  resolveIslandLive,
+  resolveIslandNotice,
   resolveShioMood,
+  windmillStep,
+  type IslandLive,
   type IslandSensor,
 } from "@/lib/island-status";
+import type { GarbageDay, GarbageSchedule } from "@/lib/garbage";
+import type { EnergyBreakdown, OutdoorLocationWeather } from "@/lib/types";
 
 function sensor(
   id: number,
@@ -77,16 +84,157 @@ describe("resolveShioMood", () => {
   });
 });
 
+const NOW = new Date(2026, 11, 29, 12, 0);
+const QUIET: IslandLive = {
+  watts: null,
+  weather: "clear",
+  windy: false,
+  aircon: null,
+  garbageDay: null,
+  dryer: null,
+  pc: null,
+};
+
+function garbageDay(date: string, days_until: number, name?: string): GarbageDay {
+  const categories = name ? [{ id: name, name, color: "#000", note: "" }] : [];
+  return { date, weekday: "", days_until, categories, notes: [] };
+}
+
+const schedule: GarbageSchedule = {
+  configured: true,
+  area: "",
+  collection_time: "08:30",
+  today: garbageDay("2026-12-29", 0, "普通ごみ"),
+  tomorrow: garbageDay("2026-12-30", 1, "リサイクルごみ"),
+  upcoming: [],
+};
+
+describe("resolveGarbageNotice", () => {
+  const at = (day: number, hour: number, minute = 0) =>
+    resolveGarbageNotice(schedule, new Date(2026, 11, day, hour, minute))?.date ?? null;
+
+  it("前日の18時から収集時刻までだけ知らせる", () => {
+    expect(at(29, 8, 29)).toBe("2026-12-29");
+    expect(at(29, 8, 30)).toBeNull();
+    expect(at(29, 17, 59)).toBeNull();
+    expect(at(29, 18)).toBe("2026-12-30");
+  });
+
+  it("日をまたいで古くなった予定でも、日付で照らす", () => {
+    expect(at(30, 7)).toBe("2026-12-30");
+    expect(at(30, 20)).toBeNull();
+  });
+
+  it("未設定なら知らせない", () => {
+    expect(resolveGarbageNotice(null, NOW)).toBeNull();
+    expect(resolveGarbageNotice({ ...schedule, configured: false }, new Date(2026, 11, 29, 7))).toBeNull();
+  });
+});
+
+describe("resolveIslandLive", () => {
+  const ago = (minutes: number) => new Date(NOW.getTime() - minutes * 60_000).toISOString();
+  const energy = (...rows: [number | null, string | null][]) =>
+    ({
+      sources: rows.map(([power_w, power_updated_at]) => ({ power_w, power_updated_at })),
+    }) as unknown as EnergyBreakdown;
+  const weather = (icon: string, wind_speed: number | null, minutes = 10) =>
+    ({ weather_icon: icon, wind_speed, observed_at: ago(minutes) }) as OutdoorLocationWeather;
+  const live = (over: Partial<Parameters<typeof resolveIslandLive>[0]>) =>
+    resolveIslandLive(
+      { energy: null, weather: null, aircon: null, garbage: null, appliances: {}, ...over },
+      NOW
+    );
+
+  it("応答の止まったプラグの値は足さず、1台も新しくなければ不明にする", () => {
+    expect(live({ energy: energy([80, ago(3)], [400, ago(60)], [null, null]) }).watts).toBe(80);
+    expect(live({ energy: energy([400, ago(60)]) }).watts).toBeNull();
+    expect(live({}).watts).toBeNull();
+  });
+
+  it("天気と風。古い天気は使わない", () => {
+    expect(live({ weather: weather("storm", 9) })).toMatchObject({ weather: "rain", windy: true });
+    expect(live({ weather: weather("snow", null) })).toMatchObject({ weather: "snow", windy: false });
+    expect(live({ weather: weather("fog", 1) }).weather).toBe("cloudy");
+    expect(live({ weather: weather("cloud-sun", 1) }).weather).toBe("clear");
+    expect(live({ weather: weather("rain", 9, 200) })).toMatchObject({ weather: "clear", windy: false });
+  });
+
+  it("物干し・ノートPCは、割り当てたプラグがしきい値以上で値が新しいときだけ動く", () => {
+    const appliances = {
+      dryer: { source: "tapo:dryer", threshold_w: 100 },
+      pc: { source: "tapo:desk", threshold_w: 30 },
+    };
+    const plugs = (rows: [string, number | null, number][]) =>
+      ({
+        sources: rows.map(([source, power_w, minutes]) => ({
+          source,
+          power_w,
+          power_updated_at: ago(minutes),
+        })),
+      }) as unknown as EnergyBreakdown;
+    const run = (rows: [string, number | null, number][]) =>
+      live({ appliances, energy: plugs(rows) });
+    expect(run([["tapo:dryer", 100, 3], ["tapo:desk", 29, 3]])).toMatchObject({
+      dryer: true,
+      pc: false,
+    });
+    expect(run([["tapo:dryer", 500, 60], ["tapo:desk", null, 3]])).toMatchObject({
+      dryer: false,
+      pc: false,
+    });
+    // 割り当てがあれば、値が無くても置物は出す。割り当てが無ければ置かない
+    expect(live({ appliances })).toMatchObject({ dryer: false, pc: false });
+    expect(live({})).toMatchObject({ dryer: null, pc: null });
+  });
+
+  it("エアコンは動いていて、暖房か冷房と分かるときだけ", () => {
+    const aircon = (power: string, mode: string, minutes = 5) =>
+      live({ aircon: { power, mode, datetime: ago(minutes) } }).aircon;
+    expect(aircon("ON", "HEATING")).toBe("heat");
+    expect(aircon("ON", "COOLING")).toBe("cool");
+    expect(aircon("OFF", "HEATING")).toBeNull();
+    expect(aircon("ON", "AUTO")).toBeNull();
+    expect(aircon("ON", "HEATING", 600)).toBeNull();
+  });
+});
+
+describe("windmillStep", () => {
+  it("多いほど速く、不明なら止まる。逆回りに見える45度には届かない", () => {
+    const steps = [null, 50, 300, 900, 9000].map(windmillStep);
+    expect(steps[0]).toBe(0);
+    expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    expect(Math.max(...steps)).toBeLessThan(45);
+  });
+});
+
+describe("resolveIslandNotice", () => {
+  it("換気をゴミの日より優先する", () => {
+    const trash = { ...QUIET, garbageDay: schedule.tomorrow };
+    expect(resolveIslandNotice("stuffy", trash)).toBe("air");
+    expect(resolveIslandNotice("calm", trash)).toBe("trash");
+    expect(resolveIslandNotice("calm", QUIET)).toBeNull();
+  });
+});
+
 describe("buildIslandMessage", () => {
   const calm = pickIslandReadings([sensor(1, { temperature: 22, co2: 600 })]);
+  const say = (mood: Parameters<typeof buildIslandMessage>[0], over: Partial<IslandLive> = {}) =>
+    buildIslandMessage(mood, calm, { ...QUIET, ...over }, NOW);
 
-  it("部屋の注意を、その日に増えたものより先に出す", () => {
-    expect(buildIslandMessage("hot", calm, 30)).toBe("お部屋が暑いね。");
+  it("灯台の合図と部屋の注意を、島の様子より先に出す", () => {
+    expect(say("stuffy", { garbageDay: schedule.tomorrow })).toContain("換気");
+    expect(say("hot", { garbageDay: schedule.tomorrow })).toBe("明日はリサイクルごみの日だよ。");
+    expect(say("calm", { garbageDay: schedule.today })).toBe("今日は普通ごみの日だよ。");
+    expect(say("hot", { weather: "rain" })).toBe("お部屋が暑いね。");
     const elevated = pickIslandReadings([sensor(1, { temperature: 22, co2: 1200 })]);
-    expect(buildIslandMessage("calm", elevated, 30)).toContain("こもって");
-    expect(buildIslandMessage("calm", calm, 30)).toBe("丘の上に家ができた。");
-    expect(buildIslandMessage("sleepy", calm, 31)).toBe("うとうと……。");
-    expect(buildIslandMessage("calm", calm, 31)).not.toBe("");
+    expect(buildIslandMessage("calm", elevated, QUIET, NOW)).toContain("こもって");
+  });
+
+  it("島で動いているものを話し、何も無ければのんびりする", () => {
+    expect(say("calm", { weather: "rain" })).toContain("雨");
+    expect(say("sleepy", { aircon: "heat" })).toContain("たき火");
+    expect(say("sleepy")).toBe("うとうと……。");
+    expect(say("calm")).not.toBe("");
   });
 });
 

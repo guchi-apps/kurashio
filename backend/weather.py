@@ -85,8 +85,8 @@ def _fetch_outdoor_weather(lat: float, lon: float) -> Optional[Dict[str, Any]]:
         url = (
             "https://api.open-meteo.com/v1/forecast?"
             f"latitude={lat}&longitude={lon}"
-            "&current=temperature_2m,relative_humidity_2m,surface_pressure,weather_code"
-            "&timezone=Asia%2FTokyo"
+            "&current=temperature_2m,relative_humidity_2m,surface_pressure,weather_code,wind_speed_10m"
+            "&wind_speed_unit=ms&timezone=Asia%2FTokyo"
         )
         response = requests.get(url, timeout=5)
         if response.status_code == 200:
@@ -100,6 +100,8 @@ def _fetch_outdoor_weather(lat: float, lon: float) -> Optional[Dict[str, Any]]:
                 "weather_code": condition["code"] if condition else None,
                 "weather_label": condition["label"] if condition else None,
                 "weather_icon": condition["icon"] if condition else None,
+                # m/s。ホームの島の雲と雨の向きに使う
+                "wind_speed": current.get("wind_speed_10m"),
                 # 観測時刻。`timezone=Asia/Tokyo` を渡しているのでJSTだがオフセットは付かない
                 # （例: "2026-08-19T21:00"）。オフセットの付与は受け取り側で行う。
                 "observed_at": current.get("time"),

@@ -110,6 +110,8 @@ export interface OutdoorLocationWeather {
   weather_code: number | null;
   weather_label: string | null;
   weather_icon: string | null;
+  /** 風速（m/s）。古いバックエンドと `/api/latest` からの詰め替えでは無い */
+  wind_speed?: number | null;
   observed_at: string | null;
 }
 
@@ -195,7 +197,20 @@ export interface UiSettings {
    * ゾーンの一覧・寸法の正は `lib/room-layout.ts` で、ここには紐付けだけが入る
    */
   room_layout: RoomLayoutSetting;
+  /** ホームの島の物干し・ノートPCに割り当てたスマートプラグ（#955）。使わない機器はキーを持たない */
+  island_appliances?: IslandAppliances;
 }
+
+export type IslandApplianceKind = "dryer" | "pc";
+
+export interface IslandApplianceSetting {
+  /** `tapo:…`（`EnergySourceRow.source`） */
+  source: string;
+  /** この消費電力（W）以上なら動いているとみなす */
+  threshold_w: number;
+}
+
+export type IslandAppliances = Partial<Record<IslandApplianceKind, IslandApplianceSetting>>;
 
 /** `UiSettings.room_layout` の中身。詳しくは `lib/room-layout.ts` */
 export interface RoomLayoutSetting {
@@ -282,13 +297,6 @@ export interface EnergyDayTotal {
 }
 
 /** 消費電力カードが使う集計。`GET /api/energy/breakdown` の戻り */
-/** ホームの島の成長（`GET /api/island`・#944） */
-export interface IslandGrowth {
-  /** センサーの記録がある日の通算。1以上で、減ることはない */
-  days: number;
-  start_date: string;
-}
-
 export interface EnergyBreakdown {
   unit_price: number;
   /** エアコンが先頭、以降は今月の使用量が多い順 */

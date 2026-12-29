@@ -63,6 +63,20 @@ function RemoteMessage({ children }: { children: React.ReactNode }) {
 }
 
 /**
+ * ボタンの送信状態ごとの色。
+ * 結果を出している間は hover の背景も同じ色で打ち消す。打ち消さないと、押した直後（マウスが
+ * 乗ったまま）に濃い背景の上へ濃い文字・赤い文字が出て読めない（#949）。
+ */
+export function remoteButtonStatusClass(status: RemoteFeedback["status"] | null): string {
+  return cn(
+    "bg-primary text-primary-foreground hover:bg-primary/90",
+    status === "sending" && "cursor-progress opacity-55",
+    status === "sent" && "bg-primary/20 text-foreground hover:bg-primary/20",
+    status === "failed" && "bg-destructive/10 text-destructive hover:bg-destructive/10"
+  );
+}
+
+/**
  * Nature Remo に登録済みの操作を押すためのカード。
  *
  * **トグルにはしない。** 赤外線は片方向で、照明が実際に点いたかは返ってこない。
@@ -179,11 +193,9 @@ export function RemoteCard({ buttons, loading, error, aircon }: RemoteCardProps)
                       onClick={() => void press(button.id)}
                       disabled={sending}
                       className={cn(
-                        "pixel-corner flex min-h-12 items-center justify-center gap-1.5 bg-primary px-2 py-1.5 text-sm font-bold text-primary-foreground transition-colors",
-                        "hover:bg-primary/90 focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary-foreground",
-                        status === "sending" && "cursor-progress opacity-55",
-                        status === "sent" && "bg-primary/20 text-foreground",
-                        status === "failed" && "bg-destructive/10 text-destructive",
+                        "pixel-corner flex min-h-12 items-center justify-center gap-1.5 px-2 py-1.5 text-sm font-bold transition-colors",
+                        "focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-primary-foreground",
+                        remoteButtonStatusClass(status),
                         sending && !active && "opacity-40"
                       )}
                     >

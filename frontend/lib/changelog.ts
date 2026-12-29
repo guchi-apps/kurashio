@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "5.6.0",
+    date: "2026-12-29",
+    changes: [
+      "ホームの島が、記録日数ではなく部屋や屋外の実際のデータに合わせて動くようになりました。消費電力に応じて風車が回り、ゴミの日の前日や換気のタイミングで灯台が光り、エアコンの暖房・冷房、天気、部屋の照明も島に映ります。物干しやノートPCも、選んだスマートプラグの電力に合わせて動かせます。島の設定画面から、島に出す部屋や家電を選べます。",
+    ],
+  },
+  {
     version: "5.5.0",
     date: "2026-12-29",
     changes: [

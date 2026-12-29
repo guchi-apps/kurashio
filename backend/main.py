@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Optional
 import datetime
 import random
 from dotenv import load_dotenv
-from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, island, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
+from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
 from . import access
 from .auth import get_current_user
 from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_kepco_write_token, require_internal_token
@@ -321,6 +321,8 @@ class UiSettingsUpdate(BaseModel):
     #: {"zones": [{"key": "ldk", "device_id": 1, "ac_id": 1}]}
     #: どのゾーンが存在するかはフロント（lib/room-layout.ts）が正で、ここは素通しする
     room_layout: Optional[Dict[str, Any]] = None
+    #: ホームの島の物干し・ノートPCに割り当てたスマートプラグとしきい値（#955）
+    island_appliances: Optional[Dict[str, Any]] = None
 
 
 class PushSubscriptionKeys(BaseModel):
@@ -1585,6 +1587,7 @@ def _outdoor_location_weather_payload(loc: dict, db: Session) -> dict:
         "weather_code": data["weather_code"] if data else None,
         "weather_label": data["weather_label"] if data else None,
         "weather_icon": data["weather_icon"] if data else None,
+        "wind_speed": data.get("wind_speed") if data else None,
         "observed_at": data["observed_at"] if data else None,
     }
 
@@ -1850,15 +1853,24 @@ def update_aircon_unit_name(
     return unit
 
 
-@app.get("/api/island")
-def get_island(db: Session = Depends(database.get_db), _: dict = Depends(get_current_user)):
-    """ホームの島の成長（記録のある日の通算・#944）。"""
-    return island.get_growth(db, get_now_jst().date())
-
-
 @app.get("/api/ui-settings")
 def get_ui_settings(db: Session = Depends(database.get_db), _: dict = Depends(get_current_user)):
-    return ui_settings.get_settings(db)
+    return _with_canonical_island_sources(ui_settings.get_settings(db), db)
+
+
+def _with_canonical_island_sources(settings: Dict[str, Any], db: Session) -> Dict[str, Any]:
+    """島の家電の取得元を、まとめた先（#768）へ読み替えて返す（#955）。保存値は書き換えない。"""
+    appliances = settings.get(ui_settings.SETTING_ISLAND_APPLIANCES)
+    if not appliances:
+        return settings
+    document = energy_links.get_document(db)
+    return {
+        **settings,
+        ui_settings.SETTING_ISLAND_APPLIANCES: {
+            kind: {**entry, "source": energy_links.resolve(document, entry["source"])}
+            for kind, entry in appliances.items()
+        },
+    }
 
 
 @app.put("/api/ui-settings")
@@ -1868,7 +1880,7 @@ def update_ui_settings(
     _: dict = Depends(get_current_user),
 ):
     updates = body.model_dump(exclude_unset=True)
-    return ui_settings.save_settings(updates, db=db)
+    return _with_canonical_island_sources(ui_settings.save_settings(updates, db=db), db)
 
 @app.post("/api/sensor")
 def create_sensor_data(
