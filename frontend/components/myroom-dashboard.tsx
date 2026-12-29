@@ -38,6 +38,9 @@ import {
   fetchDevices,
   fetchEnergyBreakdown,
   fetchFilament,
+  fetchIslandItems,
+  setIslandItemOnIsland,
+  deleteIslandItem,
   fetchGarbageSchedule,
   fetchOutdoorLocations,
   fetchOutdoorLocationsWeather,
@@ -110,6 +113,7 @@ import {
 } from "@/lib/dashboard-sections";
 import type { BambuPrinterResponse } from "@/lib/bambu";
 import type { FilamentPayload } from "@/lib/filament";
+import type { IslandItem } from "@/lib/island-items";
 import { buildGarbageHighlight, type GarbageSchedule } from "@/lib/garbage";
 import {
   NATIVE_BACKGROUND_SENSORS_EVENT,
@@ -268,6 +272,8 @@ export function MyRoomDashboard() {
   );
   const [lifeSettingsOpen, setLifeSettingsOpen] = useState(false);
   const [islandAppliances, setIslandAppliances] = useState<IslandAppliances>({});
+  // 趣味の飾り（#956）。null は未取得
+  const [islandItems, setIslandItems] = useState<IslandItem[] | null>(null);
   const [islandSettingsOpen, setIslandSettingsOpen] = useState(false);
   const [remoteSheetOpen, setRemoteSheetOpen] = useState(false);
   const [chartColors, setChartColors] = useState<ChartColorSettings>(() =>
@@ -449,6 +455,7 @@ export function MyRoomDashboard() {
         setRemoteButtons((prev) => prev ?? life.remoteButtons);
         setBillSummary((prev) => prev ?? life.billSummary);
         setFilament((prev) => prev ?? life.filament);
+        setIslandItems((prev) => prev ?? life.islandItems ?? null);
         setSensorStatuses((prev) => (prev.length ? prev : life.sensorStatuses));
         setStaleThresholdMinutes((prev) => prev ?? life.staleThresholdMinutes);
       }
@@ -511,6 +518,19 @@ export function MyRoomDashboard() {
       void saveIslandAppliancesToServer(appliances).catch((err) => {
         if (err instanceof AuthError) setIsAuthenticated(false);
       });
+    },
+    [setIsAuthenticated]
+  );
+
+  // 応答の一覧で置き換える。401 はログイン画面へ戻し、ほかの失敗はシートに出す
+  const applyIslandItemChange = useCallback(
+    async (change: Promise<IslandItem[]>) => {
+      try {
+        setIslandItems(await change);
+      } catch (err) {
+        if (err instanceof AuthError) setIsAuthenticated(false);
+        throw err;
+      }
     },
     [setIsAuthenticated]
   );
@@ -688,6 +708,7 @@ export function MyRoomDashboard() {
           bills,
           bambu,
           filamentData,
+          islandItemList,
           outdoorList,
           outdoorWeathers,
         ] = await Promise.all([
@@ -699,6 +720,7 @@ export function MyRoomDashboard() {
           fetchBillsSummary().catch(() => null),
           fetchBambuPrinter().catch(() => null),
           fetchFilament().catch(() => null),
+          fetchIslandItems().catch(() => null),
           fetchOutdoorLocations().catch(() => null),
           fetchOutdoorLocationsWeather().catch(() => null),
         ]);
@@ -727,6 +749,7 @@ export function MyRoomDashboard() {
         if (bambu) setBambuPrinter(bambu);
         setBambuError(bambu == null);
         if (filamentData) setFilament(filamentData);
+        if (islandItemList) setIslandItems(islandItemList);
         // 地点そのものは `/devices` からしか変わらないので、取れなかったときは前回を残す
         if (outdoorList) setOutdoorLocations(outdoorList);
         if (outdoorWeathers) {
@@ -806,6 +829,7 @@ export function MyRoomDashboard() {
         remoteButtons,
         billSummary,
         filament,
+        islandItems,
         sensorStatuses,
         staleThresholdMinutes,
       },
@@ -828,6 +852,7 @@ export function MyRoomDashboard() {
     remoteButtons,
     billSummary,
     filament,
+    islandItems,
     sensorStatuses,
     staleThresholdMinutes,
     sensorDeviceIds,
@@ -1294,6 +1319,7 @@ export function MyRoomDashboard() {
             garbage: garbageSchedule,
             appliances: islandAppliances,
           }}
+          items={islandItems ?? undefined}
           onOpenSettings={showingCachedData ? undefined : () => setIslandSettingsOpen(true)}
           lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
           statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
@@ -1580,6 +1606,11 @@ export function MyRoomDashboard() {
         value={islandAppliances}
         onChange={handleIslandAppliancesChange}
         onClose={() => setIslandSettingsOpen(false)}
+        items={islandItems}
+        onItemVisibilityChange={(id, onIsland) =>
+          applyIslandItemChange(setIslandItemOnIsland(id, onIsland))
+        }
+        onItemDelete={(id) => applyIslandItemChange(deleteIslandItem(id))}
       />
       <LifeSettingsSheet
         open={lifeSettingsOpen}
@@ -1708,6 +1739,10 @@ export function MyRoomDashboard() {
           }}
           onSourceNamesSaved={() => {
             void refreshEnergyBreakdown();
+          }}
+          onSourceLinksChanged={() => {
+            void refreshEnergyBreakdown();
+            void reloadUiSettings();
           }}
         />
       )}

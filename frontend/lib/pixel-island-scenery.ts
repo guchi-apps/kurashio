@@ -178,8 +178,17 @@ export function drawRain({ put }: IslandBrush, columns: number, left: number, fr
 }
 
 /** 草地と屋根を白くして、雪を降らせる。描き終わった `cells` を書き換える */
-export function drawSnow({ put }: IslandBrush, cells: string[], columns: number, left: number, frame: number) {
+export function drawSnow(
+  { put }: IslandBrush,
+  cells: string[],
+  columns: number,
+  left: number,
+  frame: number,
+  /** 白くしないマス（飾り） */
+  keep: ReadonlySet<number> = new Set()
+) {
   cells.forEach((cell, i) => {
+    if (keep.has(i)) return;
     const y = Math.floor(i / columns);
     const x = (i % columns) - left;
     const roof = "rR".includes(cell) && y > 28 && y < 38 && x > 70 && x < 105;

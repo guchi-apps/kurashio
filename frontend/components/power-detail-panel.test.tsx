@@ -41,6 +41,7 @@ function render(daily: EnergyBreakdownDay[]) {
       onUnitPriceSaved={noop}
       onKepcoImported={noop}
       onSourceNamesSaved={noop}
+      onSourceLinksChanged={noop}
     />
   );
 }

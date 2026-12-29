@@ -7,6 +7,7 @@ import {
   SHIO_BODY,
   type Sprite,
 } from "@/lib/pixel-island-sprites";
+import { drawIslandItems, type IslandItem } from "@/lib/island-items";
 import {
   CLOUD_ROWS,
   drawCampfire,
@@ -61,6 +62,7 @@ export const PALETTE: Record<string, readonly [string, string, string]> = {
   c: ["#d7f2e9", "#ffda9b", "#495782"], // 雲
   u: ["#fff9e9", "#ffe79b", "#fff6d9"], // 太陽・月
   W: ["#fff9e9", "#fff6d9", "#fff6d9"], // シオ・花
+  a: ["#8d968f", "#8a7a80", "#4d5a75"], // 石
   B: ["#5a8fc7", "#7a77a8", "#4a6a9c"], // 洗濯物の青
   p: ["#ff9c84", "#f48b78", "#ff9c84"],
   r: ["#ee6b4d", "#f46138", "#b35750"], // 屋根・実・ハート
@@ -151,6 +153,8 @@ export interface IslandSceneOptions {
   /** 物干しと机。null なら置かない。true のあいだだけ動く */
   dryer: boolean | null;
   pc: boolean | null;
+  /** 趣味の飾り（#956）。島に出していないものは描かない */
+  items?: readonly IslandItem[];
 }
 
 /** 島を色番号の配列に描く。長さは `columns × ISLAND_HEIGHT` */
@@ -239,13 +243,35 @@ export function drawIslandScene(options: IslandSceneOptions): string[] {
   drawSprite(PIER);
   drawRows(BOAT_ROWS, 108, 103 + (Math.floor(frame / 8) % 2));
 
+  // 飾りのマスは覚えておき、雪で白くしない
+  const itemCells = new Set<number>();
+  const putItem = (x: number, y: number, color: string) => {
+    put(x, y, color);
+    const cx = x + left;
+    if (cx >= 0 && cx < columns && y >= 0 && y < ISLAND_HEIGHT) itemCells.add(y * columns + cx);
+  };
+  drawIslandItems(
+    {
+      put: putItem,
+      hline: (x, y, length, color) => {
+        for (let i = 0; i < length; i += 1) putItem(x + i, y, color);
+      },
+      rows: (rows, x, y) => {
+        rows.forEach((row, dy) => {
+          for (let dx = 0; dx < row.length; dx += 1) if (row[dx] !== ".") putItem(x + dx, y + dy, row[dx]);
+        });
+      },
+    },
+    options.items ?? [],
+    frame
+  );
   if (options.aircon === "heat") drawCampfire(brush, frame);
   if (options.dryer != null) drawLaundry(brush, options.dryer, frame);
   if (options.pc != null) drawDesk(brush, options.pc, frame);
   drawShio(put, drawRows, { mood, frame, greetFrame });
   if (options.aircon === "cool") drawCoolBreeze(brush, frame);
   if (weather === "rain") drawRain(brush, columns, left, frame, windy);
-  if (weather === "snow") drawSnow(brush, cells, columns, left, frame);
+  if (weather === "snow") drawSnow(brush, cells, columns, left, frame, itemCells);
   return cells;
 }
 

@@ -11,10 +11,10 @@ from typing import Any, Dict, List, Optional
 import datetime
 import random
 from dotenv import load_dotenv
-from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
+from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bambu, bills, energy, energy_links, energy_refetch, filament, garbage, garbage_notify, garbage_notion, island_items, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
 from . import access
 from .auth import get_current_user
-from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_kepco_write_token, require_internal_token
+from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_island_write_token, require_internal_kepco_write_token, require_internal_token
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 load_dotenv()
@@ -503,6 +503,25 @@ class InternalBillImport(BaseModel):
         # DB_MOCK では保存まで行かないので、入力の誤りはここで弾く
         bills.validate_import(self.model_dump())
         return self
+
+
+class InternalIslandItem(BaseModel):
+    """島の飾り1件の追加（#956）。会話の文などの余計な項目は黙って捨てず422で返す。"""
+
+    model_config = ConfigDict(extra="forbid")
+
+    idempotency_key: str
+    kind: str
+    name: str
+    date: Optional[str] = None
+    art: Optional[List[str]] = None
+    afloat: bool = Field(default=False, strict=True)
+
+
+class IslandItemUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    on_island: bool = Field(strict=True)
 
 
 class InternalKepcoHourlyRecord(BaseModel):
@@ -2594,6 +2613,54 @@ def import_internal_bill(
         db.rollback()
         logger.exception("月次請求の取込に失敗")
         raise HTTPException(status_code=500, detail="internal error") from e
+
+
+@app.post("/api/internal/island-items")
+def create_internal_island_item(
+    payload: InternalIslandItem,
+    db: Session = Depends(database.get_db),
+    _: None = Depends(require_internal_island_write_token),
+):
+    """島の飾りを1件足す（専用トークン・#956）。`created` / `duplicate` / `filled` を200で返す。"""
+    try:
+        return island_items.add_item(payload.model_dump(), db)
+    except island_items.IslandItemError as e:
+        raise HTTPException(status_code=422, detail=str(e)) from e
+
+
+def _island_items_response(action):
+    try:
+        return action()
+    except island_items.IslandItemNotFound as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc
+
+
+@app.get("/api/island-items")
+def get_island_items(
+    db: Session = Depends(database.get_db),
+    _: dict = Depends(get_current_user),
+):
+    """島の飾りの一覧（島に出していないものも含む）。"""
+    return island_items.list_items(db)
+
+
+@app.put("/api/island-items/{item_id}")
+def update_island_item(
+    item_id: str,
+    body: IslandItemUpdate,
+    db: Session = Depends(database.get_db),
+    _: dict = Depends(get_current_user),
+):
+    return _island_items_response(lambda: island_items.set_on_island(item_id, body.on_island, db))
+
+
+@app.delete("/api/island-items/{item_id}")
+def delete_island_item(
+    item_id: str,
+    db: Session = Depends(database.get_db),
+    _: dict = Depends(get_current_user),
+):
+    return _island_items_response(lambda: island_items.delete_item(item_id, db))
 
 
 @app.post("/api/bills")

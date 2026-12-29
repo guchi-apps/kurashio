@@ -384,6 +384,44 @@ def test_usage_overflow_keeps_records_when_there_is_only_one_weighing(store, mon
         filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
 
 
+@pytest.mark.parametrize(
+    "weighed_after_first_usage, times", [(None, 2), (False, 2), (True, 1)]
+)
+def test_usage_overflow_message_tells_how_many_weighings_are_needed(
+    store, monkeypatch, weighed_after_first_usage, times
+):
+    """案内どおりの回数だけ計量すれば入り、1回少ないと断られる（#962）。"""
+    monkeypatch.setattr(filament, "MAX_USAGES", 1)
+    spool_id = add(tare_g=152)["spools"][0]["id"]
+    hour = datetime.timedelta(hours=1)
+    if weighed_after_first_usage is False:
+        filament.record_weighing(spool_id, 1000, today=TODAY, now=NOW - hour)
+    filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
+    if weighed_after_first_usage:
+        filament.record_weighing(spool_id, 990, today=TODAY, now=NOW + hour)
+
+    def add_usage():
+        return filament.record_usage(spool_id, 5, today=TODAY, now=NOW + 5 * hour)
+
+    with pytest.raises(filament.FilamentError) as error:
+        add_usage()
+    assert ("2回" in str(error.value)) == (times == 2)
+
+    for index in range(times):
+        with pytest.raises(filament.FilamentError):
+            add_usage()
+        filament.record_weighing(spool_id, 980, today=TODAY, now=NOW + (2 + index) * hour)
+    add_usage()
+
+
+def test_usage_overflow_message_asks_for_the_tare_weight_first(store, monkeypatch):
+    monkeypatch.setattr(filament, "MAX_USAGES", 1)
+    spool_id = add(tare_g=None)["spools"][0]["id"]
+    filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
+    with pytest.raises(filament.FilamentError, match="空スプールの重さを入力し"):
+        filament.record_usage(spool_id, 5, today=TODAY, now=NOW)
+
+
 def test_payload_puts_archived_spools_last(store):
     first = add(name="A")
     second = add(name="B")
