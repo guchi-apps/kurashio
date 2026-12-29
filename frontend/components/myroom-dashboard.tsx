@@ -37,7 +37,6 @@ import {
   fetchDevices,
   fetchEnergyBreakdown,
   fetchFilament,
-  fetchIslandGrowth,
   fetchGarbageSchedule,
   fetchOutdoorLocations,
   fetchOutdoorLocationsWeather,
@@ -171,7 +170,6 @@ import {
   type DeviceDataLoadStatus,
   type DeviceInfo,
   type EnergyBreakdown,
-  type IslandGrowth,
   type LatestData,
   type OutdoorLocationEntry,
   type OutdoorLocationWeather,
@@ -246,9 +244,6 @@ export function MyRoomDashboard() {
   // フィラメント在庫（#445）。プリンターの接続とは別に取り、取れなかったときは欄を出さない
   const [filament, setFilament] = useState<FilamentPayload | null>(null);
   const [filamentOpen, setFilamentOpen] = useState(false);
-  // 島の成長（#944）。取れなかったときは前回の値のまま。それも無ければ島を出さない
-  // （1日目として描くと、成長が巻き戻ったように見える）
-  const [island, setIsland] = useState<IslandGrowth | null>(null);
   const [remoteButtons, setRemoteButtons] = useState<RemoteButtons | null>(null);
   const [remoteError, setRemoteError] = useState(false);
   const [energyBreakdown, setEnergyBreakdown] = useState<EnergyBreakdown | null>(null);
@@ -298,8 +293,6 @@ export function MyRoomDashboard() {
   const uiSettingsLoadedRef = useRef(false);
   const [layoutReady, setLayoutReady] = useState(false);
   const [dashboardDataLoaded, setDashboardDataLoaded] = useState(false);
-  // 前回データの先出しでは立てない。島の「読み込めませんでした」の判定に使う（#949）
-  const [dashboardFetched, setDashboardFetched] = useState(false);
   const [latestLoadStatusByDevice, setLatestLoadStatusByDevice] = useState<
     Record<number, DeviceDataLoadStatus>
   >({});
@@ -449,7 +442,6 @@ export function MyRoomDashboard() {
         setRemoteButtons((prev) => prev ?? life.remoteButtons);
         setBillSummary((prev) => prev ?? life.billSummary);
         setFilament((prev) => prev ?? life.filament);
-        setIsland((prev) => prev ?? life.island ?? null);
         setSensorStatuses((prev) => (prev.length ? prev : life.sensorStatuses));
         setStaleThresholdMinutes((prev) => prev ?? life.staleThresholdMinutes);
       }
@@ -536,7 +528,6 @@ export function MyRoomDashboard() {
     if (!isAuthenticated) {
       setLayoutReady(false);
       setDashboardDataLoaded(false);
-      setDashboardFetched(false);
       return;
     }
 
@@ -678,7 +669,6 @@ export function MyRoomDashboard() {
           bills,
           bambu,
           filamentData,
-          islandData,
           outdoorList,
           outdoorWeathers,
         ] = await Promise.all([
@@ -690,7 +680,6 @@ export function MyRoomDashboard() {
           fetchBillsSummary().catch(() => null),
           fetchBambuPrinter().catch(() => null),
           fetchFilament().catch(() => null),
-          fetchIslandGrowth().catch(() => null),
           fetchOutdoorLocations().catch(() => null),
           fetchOutdoorLocationsWeather().catch(() => null),
         ]);
@@ -719,7 +708,6 @@ export function MyRoomDashboard() {
         if (bambu) setBambuPrinter(bambu);
         setBambuError(bambu == null);
         if (filamentData) setFilament(filamentData);
-        if (islandData) setIsland(islandData);
         // 地点そのものは `/devices` からしか変わらないので、取れなかったときは前回を残す
         if (outdoorList) setOutdoorLocations(outdoorList);
         if (outdoorWeathers) {
@@ -752,7 +740,6 @@ export function MyRoomDashboard() {
         }
       } finally {
         setDashboardDataLoaded(true);
-        setDashboardFetched(true);
         setRefreshing(false);
         if (showChartLoading) setChartLoading(false);
       }
@@ -799,7 +786,6 @@ export function MyRoomDashboard() {
         remoteButtons,
         billSummary,
         filament,
-        island,
         sensorStatuses,
         staleThresholdMinutes,
       },
@@ -821,7 +807,6 @@ export function MyRoomDashboard() {
     remoteButtons,
     billSummary,
     filament,
-    island,
     sensorStatuses,
     staleThresholdMinutes,
     sensorDeviceIds,
@@ -1275,10 +1260,18 @@ export function MyRoomDashboard() {
       {/* 島はスマホでは画面の幅いっぱい。広い画面では本文と同じ幅に収め、数値を右に並べる（#944） */}
       <div className="mx-auto w-full lg:max-w-[1280px] lg:px-8 lg:pt-1">
         <IslandHero
-          days={island?.days ?? null}
           readings={islandReadings}
           loaded={dashboardDataLoaded}
-          fetched={dashboardFetched}
+          source={{
+            // 前回のデータは「いま」ではないので、日付で照らせるゴミの日のほかは渡さない
+            energy: showingCachedData ? null : energyBreakdown,
+            weather:
+              showingCachedData || !primaryOutdoorLocation
+                ? null
+                : resolveOutdoorWeather(primaryOutdoorLocation),
+            aircon: showingCachedData ? null : airconLatest,
+            garbage: garbageSchedule,
+          }}
           lightStatus={islandSensorId == null ? null : resolveLightStatus(islandSensorId)}
           statusNote={islandSensorId == null ? undefined : formatStaleNote(islandSensorId)}
           onOpenSensor={openDevicePanel}

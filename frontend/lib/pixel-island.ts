@@ -7,6 +7,20 @@ import {
   SHIO_BODY,
   type Sprite,
 } from "@/lib/pixel-island-sprites";
+import {
+  CLOUD_ROWS,
+  drawCampfire,
+  drawCoolBreeze,
+  drawHeavyClouds,
+  drawLighthouse,
+  drawRain,
+  drawSnow,
+  drawWindmill,
+  noise,
+  type IslandAircon,
+  type IslandNotice,
+  type IslandWeather,
+} from "@/lib/pixel-island-scenery";
 
 /**
  * ドット絵の島の描画（#944）。
@@ -48,58 +62,27 @@ export const PALETTE: Record<string, readonly [string, string, string]> = {
   p: ["#ff9c84", "#f48b78", "#ff9c84"],
   r: ["#ee6b4d", "#f46138", "#b35750"], // 屋根・実・ハート
   R: ["#c4513d", "#af3940", "#733853"],
-  L: ["#d7f2e9", "#ffe79b", "#ffd56c"], // 窓の灯り
+  L: ["#d7f2e9", "#ffe79b", "#ffd56c"], // 窓・石段の灯り
+  q: ["#c3c9bd", "#c4a99c", "#75829b"], // 石の影
+  P: ["#22393c", "#33263c", "#121a30"], // 消えている灯台の灯り
+  G: ["#ffd56c", "#ffd56c", "#ffd56c"], // 火・灯台の黄色い光
+  O: ["#f2803f", "#f2803f", "#f2803f"],
+  V: ["#ff5a4a", "#ff4a3a", "#ff5a4a"], // 灯台の赤い光
+  i: ["#eef8ff", "#fbe6dc", "#b9c8e6"], // 雨・雪
 };
 
 const TIME_INDEX: Record<TimeOfDay, 0 | 1 | 2> = { day: 0, evening: 1, night: 2 };
 
-/** 記録日数で増えるもの。日数は「記録のある日」の通算 */
-export interface IslandMilestone {
-  day: number;
-  key: string;
-  message: string;
-}
-
-export const ISLAND_MILESTONES: readonly IslandMilestone[] = [
-  { day: 1, key: "island", message: "島に着いたよ。よろしくね。" },
-  { day: 2, key: "flower1", message: "最初の花が咲いたよ。" },
-  { day: 3, key: "flower2", message: "花がふたつになった。" },
-  { day: 4, key: "flower3", message: "高台にも花が咲いたよ。" },
-  { day: 5, key: "flower4", message: "石段のそばに花が咲いた。" },
-  { day: 6, key: "flower5", message: "手前の草地にも花が咲いた。" },
-  { day: 7, key: "pineBack", message: "高台の木が増えたよ。" },
-  { day: 10, key: "flower6", message: "滝のそばに花が咲いたよ。" },
-  { day: 14, key: "fruit1", message: "木に実がなったよ。" },
-  { day: 18, key: "fruit2", message: "実がふたつになった。" },
-  { day: 22, key: "fruit3", message: "実がたくさんなったよ。" },
-  { day: 30, key: "house", message: "丘の上に家ができた。" },
-  { day: 40, key: "flower7", message: "家のまわりに花が咲いた。" },
-  { day: 50, key: "flower8", message: "花畑みたいになってきた。" },
-  { day: 60, key: "pineFront", message: "果樹のうしろに木が育ったよ。" },
-  { day: 75, key: "flower9", message: "海のそばにも花が咲いた。" },
-  { day: 90, key: "pier", message: "桟橋ができたよ。" },
-  { day: 120, key: "boat", message: "小舟がやってきた。" },
-  { day: 180, key: "lantern", message: "石段に灯りがついたよ。" },
-  { day: 365, key: "flag", message: "1年の記念に旗を立てたよ。" },
+const FLOWERS: readonly (readonly [number, number])[] = [
+  [58, 56],
+  [105, 48],
 ];
 
-const FLOWERS: Record<string, readonly [number, number]> = {
-  flower1: [41, 82],
-  flower2: [67, 75],
-  flower3: [58, 56],
-  flower4: [98, 82],
-  flower5: [51, 89],
-  flower6: [105, 48],
-  flower7: [68, 57],
-  flower8: [24, 86],
-  flower9: [92, 88],
-};
-
-const FRUITS: Record<string, readonly [number, number]> = {
-  fruit1: [40, 67],
-  fruit2: [26, 66],
-  fruit3: [36, 60],
-};
+const FRUITS: readonly (readonly [number, number])[] = [
+  [40, 67],
+  [26, 66],
+  [36, 60],
+];
 
 const FLOWER_ROWS = [".W.", "WyW", ".W.", "dmd", ".d."];
 const FRUIT_ROWS = [".K..", "WrR.", "RrR.", ".R.."];
@@ -133,23 +116,6 @@ const FLAG_ROWS = [
   "K.......",
 ];
 
-/** シオの居場所（基準の位置からのずれ）。日ごとに変わる */
-const SHIO_SPOTS: readonly (readonly [number, number])[] = [
-  [0, 0],
-  [8, 5],
-  [-7, 2],
-  [38, 3],
-];
-
-const CLOUD_ROWS: readonly (readonly [number, number])[] = [
-  [6, 10],
-  [5, 12],
-  [5, 18],
-  [4, 20],
-  [4, 20],
-  [0, 26],
-  [0, 26],
-];
 const CLOUDS: readonly (readonly [number, number])[] = [
   [47, 8],
   [5, 19],
@@ -160,37 +126,30 @@ const CLOUDS: readonly (readonly [number, number])[] = [
 ];
 const CLOUD_LOOP = 340;
 
-/** 同じ番号なら必ず同じ値になる 0〜1 の数。星や波の位置に使い、描くたびに散らばらせない */
-function noise(n: number): number {
-  const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return v - Math.floor(v);
-}
-
 function mod(n: number, m: number): number {
   return ((n % m) + m) % m;
-}
-
-export function isIslandItemUnlocked(key: string, days: number): boolean {
-  const milestone = ISLAND_MILESTONES.find((item) => item.key === key);
-  return milestone != null && days >= milestone.day;
 }
 
 export interface IslandSceneOptions {
   /** 描く横のマス数（144以上）。広いぶんは空と海で埋める */
   columns: number;
-  /** 記録のある日の通算 */
-  days: number;
   time: TimeOfDay;
   mood: ShioMood;
   /** アニメーションのコマ番号。止めるときは 0 のまま */
   frame: number;
   /** タップしてからのコマ数。反応していなければ null */
   greetFrame: number | null;
+  weather: IslandWeather;
+  windy: boolean;
+  /** 風車の羽根の角度（度） */
+  windmillTurn: number;
+  notice: IslandNotice | null;
+  aircon: IslandAircon | null;
 }
 
 /** 島を色番号の配列に描く。長さは `columns × ISLAND_HEIGHT` */
 export function drawIslandScene(options: IslandSceneOptions): string[] {
-  const { days, time, mood, frame, greetFrame } = options;
+  const { time, mood, frame, greetFrame, weather, windy } = options;
   const columns = Math.max(ISLAND_WIDTH, Math.floor(options.columns));
   const left = Math.floor((columns - ISLAND_WIDTH) / 2);
   const cells = new Array<string>(columns * ISLAND_HEIGHT);
@@ -211,14 +170,14 @@ export function drawIslandScene(options: IslandSceneOptions): string[] {
     });
   };
   const drawSprite = (sprite: Sprite) => drawRows(sprite.rows, sprite.x, sprite.y);
-  const has = (key: string) => isIslandItemUnlocked(key, days);
+  const brush = { put, hline, rows: drawRows };
 
   // 空と海
   for (let y = 0; y < ISLAND_HEIGHT; y += 1) {
     const color = y < HORIZON_Y ? "S" : y === HORIZON_Y ? "w" : "e";
     cells.fill(color, y * columns, (y + 1) * columns);
   }
-  if (time === "night") {
+  if (time === "night" && weather === "clear") {
     const stars = Math.round(columns / 5);
     for (let i = 0; i < stars; i += 1) {
       if (noise(i + frame * 0.0001 + Math.floor((frame + i * 7) / 24)) < 0.12) continue; // またたき
@@ -226,18 +185,21 @@ export function drawIslandScene(options: IslandSceneOptions): string[] {
       put(x, Math.floor(noise(i * 3 + 2) * (HORIZON_Y - 4)), i % 4 === 0 ? "W" : "f");
     }
   }
-  for (let y = 14; y <= 26; y += 1) {
-    for (let x = 103; x <= 119; x += 1) {
-      const inside = (x - 111) ** 2 + (y - 20) ** 2 <= 7.5 ** 2;
-      const shaded = time === "night" && (x - 107) ** 2 + (y - 17) ** 2 <= 7.5 ** 2;
-      if (inside && !shaded) put(x, y, "u");
+  if (weather === "clear") {
+    for (let y = 14; y <= 26; y += 1) {
+      for (let x = 103; x <= 119; x += 1) {
+        const inside = (x - 111) ** 2 + (y - 20) ** 2 <= 7.5 ** 2;
+        const shaded = time === "night" && (x - 107) ** 2 + (y - 17) ** 2 <= 7.5 ** 2;
+        if (inside && !shaded) put(x, y, "u");
+      }
     }
   }
-  const drift = Math.floor(frame / 12);
+  const drift = Math.floor(frame / (windy ? 2 : 12));
   for (const [cx, cy] of CLOUDS) {
     const x = mod(cx + drift + left + 26, CLOUD_LOOP) - left - 26;
     CLOUD_ROWS.forEach(([dx, length], dy) => hline(x + dx, cy + dy, length, "c"));
   }
+  if (weather !== "clear") drawHeavyClouds(brush, left, frame, windy);
 
   // 波のきらめき
   const glints = Math.round(columns * 0.55);
@@ -249,40 +211,33 @@ export function drawIslandScene(options: IslandSceneOptions): string[] {
     hline(x, y, bright ? 3 + (i % 3) : 4 + Math.floor(noise(i * 5 + 13) * 7), bright ? "f" : "w");
   }
 
+  drawLighthouse(brush, options.notice, frame);
+  drawWindmill(brush, options.windmillTurn);
   drawSprite(ISLAND_BASE);
   drawWaterfall(put, frame);
 
-  if (has("pineBack")) drawSprite(PINE_BACK);
-  if (has("flag")) drawRows(FLAG_ROWS, 116, 44);
-  for (const key of Object.keys(FLOWERS)) {
-    // 家より後ろの花は家に隠れる
-    if (has(key) && FLOWERS[key][1] < 60) drawRows(FLOWER_ROWS, FLOWERS[key][0] - 1, FLOWERS[key][1] - 1);
+  drawSprite(PINE_BACK);
+  drawRows(FLAG_ROWS, 116, 44);
+  for (const [x, y] of FLOWERS) drawRows(FLOWER_ROWS, x - 1, y - 1);
+  drawSprite(HOUSE);
+  // 煙突のけむり
+  for (let i = 0; i < 3; i += 1) {
+    const rise = mod(Math.floor(frame / 3) + i * 5, 15);
+    const size = rise > 11 ? 1 : 2;
+    const x = 96 + [0, 1, 1, 0, -1][Math.floor(rise / 3)];
+    for (let dy = 0; dy < size; dy += 1) hline(x, 25 - rise + dy, 2, "c");
   }
-  if (has("house")) {
-    drawSprite(HOUSE);
-    // 煙突のけむり
-    for (let i = 0; i < 3; i += 1) {
-      const rise = mod(Math.floor(frame / 3) + i * 5, 15);
-      const size = rise > 11 ? 1 : 2;
-      const x = 96 + [0, 1, 1, 0, -1][Math.floor(rise / 3)];
-      for (let dy = 0; dy < size; dy += 1) hline(x, 25 - rise + dy, 2, "c");
-    }
-  }
-  if (has("pineFront")) drawSprite(PINE_FRONT);
-  for (const key of Object.keys(FRUITS)) {
-    if (has(key)) drawRows(FRUIT_ROWS, FRUITS[key][0] - 1, FRUITS[key][1]);
-  }
-  for (const key of Object.keys(FLOWERS)) {
-    if (has(key) && FLOWERS[key][1] >= 60) drawRows(FLOWER_ROWS, FLOWERS[key][0] - 1, FLOWERS[key][1] - 1);
-  }
-  if (has("lantern")) {
-    drawRows(LANTERN_ROWS, 70, 81);
-    drawRows(LANTERN_ROWS, 92, 61);
-  }
-  if (has("pier")) drawSprite(PIER);
-  if (has("boat")) drawRows(BOAT_ROWS, 108, 103 + (Math.floor(frame / 8) % 2));
+  drawSprite(PINE_FRONT);
+  for (const [x, y] of FRUITS) drawRows(FRUIT_ROWS, x - 1, y);
+  drawRows(LANTERN_ROWS, 92, 61);
+  drawSprite(PIER);
+  drawRows(BOAT_ROWS, 108, 103 + (Math.floor(frame / 8) % 2));
 
-  drawShio(put, drawRows, { days, mood, frame, greetFrame });
+  if (options.aircon === "heat") drawCampfire(brush, frame);
+  drawShio(put, drawRows, { mood, frame, greetFrame });
+  if (options.aircon === "cool") drawCoolBreeze(brush, frame);
+  if (weather === "rain") drawRain(brush, columns, left, frame, windy);
+  if (weather === "snow") drawSnow(brush, cells, columns, left, frame);
   return cells;
 }
 
@@ -315,13 +270,12 @@ function drawWaterfall(put: Put, frame: number) {
 function drawShio(
   put: Put,
   drawRows: (rows: readonly string[], x: number, y: number) => void,
-  state: Pick<IslandSceneOptions, "days" | "mood" | "frame" | "greetFrame">
+  state: Pick<IslandSceneOptions, "mood" | "frame" | "greetFrame">
 ) {
-  const { days, mood, frame, greetFrame } = state;
-  const [spotX, spotY] = SHIO_SPOTS[mod(days - 1, SHIO_SPOTS.length)];
+  const { mood, frame, greetFrame } = state;
   const shiver = mood === "cold" && frame % 4 === 1 ? 1 : 0;
-  const x = SHIO_BODY.x + spotX + shiver;
-  const y = SHIO_BODY.y + spotY;
+  const x = SHIO_BODY.x + shiver;
+  const y = SHIO_BODY.y;
 
   const greeting = greetFrame != null;
   const hop = greeting && greetFrame < 8 ? [1, 3, 4, 3, 1, 0, 1, 0][greetFrame] : 0;
@@ -390,16 +344,44 @@ function drawShio(
 /** `SHIO_BODY` の中で目がある行（上から数えた位置） */
 const EYE_ROW = SHIO_BODY.rows.findIndex((row) => row.includes("KWWWKWWWWWWKWWWK"));
 
-/** 色番号の配列を、時間帯の色のRGBA（1マス1画素）へ変える */
+/** 天気の悪い日に混ぜる灰色 [昼・夕方, 夜] と、その濃さ（空・雲・それ以外） */
+const OVERCAST: Record<
+  Exclude<IslandWeather, "clear">,
+  { tint: readonly [Rgb, Rgb]; sky: number; cloud: number; rest: number }
+> = {
+  cloudy: { tint: [[150, 170, 180], [38, 47, 70]], sky: 0.55, cloud: 0.35, rest: 0.1 },
+  rain: { tint: [[112, 134, 146], [30, 38, 58]], sky: 0.72, cloud: 0.5, rest: 0.24 },
+  snow: { tint: [[176, 194, 208], [52, 62, 92]], sky: 0.72, cloud: 0.5, rest: 0.24 },
+};
+/** 天気で曇らせない色（灯り・火・雪・シオ） */
+const UNTINTED = "GOLWiPuV";
+/** 照明が消えているときの窓と石段の灯り */
+const LIGHT_OFF: Rgb = [58, 58, 84];
+
+type Rgb = readonly [number, number, number];
+
+/** 色番号の配列を、時間帯と天気の色のRGBA（1マス1画素）へ変える */
 export function paintIslandCells(
   cells: readonly string[],
-  time: TimeOfDay
+  time: TimeOfDay,
+  weather: IslandWeather = "clear",
+  /** 照明がついているか。昼の窓は外の明るさなので変えない */
+  lightOn = true
 ): Uint8ClampedArray<ArrayBuffer> {
   const index = TIME_INDEX[time];
-  const colors = new Map<string, readonly [number, number, number]>();
+  const overcast = weather === "clear" ? null : OVERCAST[weather];
+  const colors = new Map<string, Rgb>();
   for (const [key, values] of Object.entries(PALETTE)) {
     const hex = Number.parseInt(values[index].slice(1), 16);
-    colors.set(key, [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255]);
+    let rgb: Rgb = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255];
+    if (key === "L" && time !== "day" && !lightOn) rgb = LIGHT_OFF;
+    if (overcast && !UNTINTED.includes(key)) {
+      const tint = overcast.tint[time === "night" ? 1 : 0];
+      const k = key === "S" ? overcast.sky : key === "c" ? overcast.cloud : overcast.rest;
+      const mix = (i: 0 | 1 | 2) => rgb[i] * (1 - k) + tint[i] * k;
+      rgb = [mix(0), mix(1), mix(2)];
+    }
+    colors.set(key, rgb);
   }
   const pixels = new Uint8ClampedArray(cells.length * 4);
   cells.forEach((cell, i) => {

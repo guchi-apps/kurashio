@@ -340,6 +340,7 @@ def test_outdoor_location_weather_by_id(authed_client):
     assert data["name"] == "実家"
     assert data["temperature"] == 25.0
     assert data["weather_label"] == "晴れ"
+    assert data["wind_speed"] == 3.2
 
 
 def test_outdoor_locations_weather_returns_every_location(authed_client):

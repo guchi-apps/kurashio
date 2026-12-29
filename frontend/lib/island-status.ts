@@ -1,6 +1,16 @@
 import { getCo2Level } from "@/lib/device-metrics";
-import { ISLAND_MILESTONES, type ShioMood, type TimeOfDay } from "@/lib/pixel-island";
-import type { LatestData } from "@/lib/types";
+import { formatGarbageCategories, type GarbageDay, type GarbageSchedule } from "@/lib/garbage";
+import { parseDataTimestamp } from "@/lib/offline-cache";
+import type { ShioMood, TimeOfDay } from "@/lib/pixel-island";
+import type { IslandAircon, IslandNotice, IslandWeather } from "@/lib/pixel-island-scenery";
+import { ROOM_APPLIANCE_FRESHNESS_MS } from "@/lib/room-layout";
+import {
+  isAirconPowerOff,
+  type AirconData,
+  type EnergyBreakdown,
+  type LatestData,
+  type OutdoorLocationWeather,
+} from "@/lib/types";
 
 /** 島の下に出す数値の候補（ホームの表示順・引き継ぎ元は除いたもの） */
 export interface IslandSensor {
@@ -55,30 +65,142 @@ export function resolveShioMood(readings: IslandReadings | null, time: TimeOfDay
   return time === "night" ? "sleepy" : "calm";
 }
 
+/** 島を動かす、いまの部屋と屋外のデータ。分からないものは null（動かさない・既定の絵にする） */
+export interface IslandSource {
+  energy: EnergyBreakdown | null;
+  weather: OutdoorLocationWeather | null;
+  aircon: AirconData | null;
+  garbage: GarbageSchedule | null;
+}
+
+export interface IslandLive {
+  /** プラグの消費電力の合計（W）。新しい値が1つも無ければ null */
+  watts: number | null;
+  weather: IslandWeather;
+  windy: boolean;
+  aircon: IslandAircon | null;
+  /** ゴミの日の前夜〜収集時刻のあいだだけ、その日の予定 */
+  garbageDay: GarbageDay | null;
+}
+
+/** この風速（m/s）から雲を速く、雨を斜めにする */
+export const ISLAND_WINDY_MPS = 7;
+/** 前日のこの時刻から、翌日の収集を知らせる */
+const GARBAGE_EVE_HOUR = 18;
+const AIRCON_FRESHNESS_MS = 90 * 60 * 1000;
+const WEATHER_FRESHNESS_MS = 2 * 60 * 60 * 1000;
+
+function isFresh(value: string | null | undefined, now: Date, limitMs: number): boolean {
+  const at = parseDataTimestamp(value ?? undefined);
+  return at != null && now.getTime() - at <= limitMs;
+}
+
+/** プラグが応答しなくなると最後のWが残り続けるので、新しい値だけを足す */
+function sumFreshWatts(energy: EnergyBreakdown | null, now: Date): number | null {
+  const fresh = (energy?.sources ?? []).filter(
+    (row) => row.power_w != null && isFresh(row.power_updated_at, now, ROOM_APPLIANCE_FRESHNESS_MS)
+  );
+  return fresh.length ? fresh.reduce((sum, row) => sum + (row.power_w ?? 0), 0) : null;
+}
+
+function resolveWeather(icon: string | null | undefined): IslandWeather {
+  if (icon === "rain" || icon === "storm") return "rain";
+  if (icon === "snow") return "snow";
+  return icon === "cloud" || icon === "fog" ? "cloudy" : "clear";
+}
+
+/** 除湿・送風・自動は、暖めているか冷やしているかが分からないので絵にしない */
+function resolveAircon(data: AirconData | null, now: Date): IslandAircon | null {
+  if (!data?.power || isAirconPowerOff(data.power)) return null;
+  if (!isFresh(data.datetime, now, AIRCON_FRESHNESS_MS)) return null;
+  const mode = data.mode?.toUpperCase();
+  if (mode === "HEATING") return "heat";
+  return mode === "COOLING" || mode === "DRY_COOL" ? "cool" : null;
+}
+
+function toDateKey(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+/**
+ * いま知らせるゴミの日。応答の「今日・明日」ではなく日付で照らすので、日をまたいだ画面や
+ * 前回のデータでも間違えない。
+ */
+export function resolveGarbageNotice(
+  schedule: GarbageSchedule | null,
+  now: Date
+): GarbageDay | null {
+  if (!schedule?.configured) return null;
+  const find = (date: Date) =>
+    [schedule.today, schedule.tomorrow, ...schedule.upcoming].find(
+      (day) => day.date === toDateKey(date) && day.categories.length > 0
+    ) ?? null;
+  const [hour, minute] = (schedule.collection_time ?? "08:30").split(":").map(Number);
+  if (now.getHours() * 60 + now.getMinutes() < hour * 60 + minute) return find(now);
+  if (now.getHours() < GARBAGE_EVE_HOUR) return null;
+  return find(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+}
+
+export function resolveIslandLive(source: IslandSource, now: Date): IslandLive {
+  const weather = isFresh(source.weather?.observed_at, now, WEATHER_FRESHNESS_MS)
+    ? source.weather
+    : null;
+  return {
+    watts: sumFreshWatts(source.energy, now),
+    weather: resolveWeather(weather?.weather_icon),
+    windy: (weather?.wind_speed ?? 0) >= ISLAND_WINDY_MPS,
+    aircon: resolveAircon(source.aircon, now),
+    garbageDay: resolveGarbageNotice(source.garbage, now),
+  };
+}
+
+/** 風車が1コマで回る角度（度）。4枚羽根なので、45度以上にすると逆に回って見える */
+export function windmillStep(watts: number | null): number {
+  if (watts == null || watts < 1) return 0;
+  if (watts < 100) return 7;
+  if (watts < 500) return 16;
+  return watts < 1500 ? 28 : 41;
+}
+
+/** 灯台の合図。換気はいますぐの用事なので、ゴミの日より優先する */
+export function resolveIslandNotice(mood: ShioMood, live: IslandLive): IslandNotice | null {
+  if (mood === "stuffy") return "air";
+  return live.garbageDay ? "trash" : null;
+}
+
 const CALM_MESSAGES = [
   "滝のそばでひと休み。",
   "きょうもいい風。",
   "草の上でのんびり。",
   "海をながめているよ。",
-  "ちょっとおさんぽ。",
+  "波の音がきこえるね。",
 ];
 
-/** 島の帯に出すひとこと。部屋の注意を先に、次にその日に増えたもの */
+/** 島の帯に出すひとこと。灯台の合図・部屋の注意を先に、次に島で動いているもの */
 export function buildIslandMessage(
   mood: ShioMood,
   readings: IslandReadings | null,
-  days: number
+  live: IslandLive,
+  now: Date
 ): string {
-  if (mood === "waiting") return "お部屋のデータを待っているよ。";
   if (mood === "stuffy") return "空気がこもっているよ。換気しよう。";
+  if (live.garbageDay) {
+    const when = live.garbageDay.date === toDateKey(now) ? "今日" : "明日";
+    return `${when}は${formatGarbageCategories(live.garbageDay)}の日だよ。`;
+  }
+  if (mood === "waiting") return "お部屋のデータを待っているよ。";
   if (mood === "hot") return "お部屋が暑いね。";
   if (mood === "cold") return "お部屋が寒いね。";
   const co2 = readings?.co2?.latest?.co2;
   if (co2 != null && getCo2Level(co2).level === "elevated") return "空気が少しこもってきたかも。";
-  const grown = ISLAND_MILESTONES.find((milestone) => milestone.day === days);
-  if (grown) return grown.message;
+  if (live.weather === "snow") return "雪だ！ 島がまっ白だよ。";
+  if (live.weather === "rain") return "外は雨だね。";
+  if (live.watts != null && live.watts >= 1500) return "風車がすごいいきおい！";
+  if (live.aircon === "heat") return "たき火、あったかいね。";
+  if (live.aircon === "cool") return "すずしい風がきたよ。";
   if (mood === "sleepy") return "うとうと……。";
-  return CALM_MESSAGES[days % CALM_MESSAGES.length];
+  return CALM_MESSAGES[now.getDate() % CALM_MESSAGES.length];
 }
 
 /**
