@@ -48,3 +48,7 @@ data/energy_links.json
 data/energy_links.json.lock
 data/island_items.json
 data/island_items.json.lock
+
+# 共通ログインで作ったセッションの控え（DB_MOCK・#960）
+data/sso_sessions.json
+data/sso_sessions.json.lock

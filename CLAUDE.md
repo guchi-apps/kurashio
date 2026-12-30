@@ -182,6 +182,12 @@ Supabase は共有プロジェクトで、`signOut()` を引数なしで呼ぶ�
   （`lib/api.ts`。403 を返すのは認証だけ）。`/auth/callback` の判定は `lib/auth-callback.ts` で、
   通信が例外になっても「ログインしています」のまま止めない
 
+### 共通ログイン（SSO・#960）
+
+`SSO_ENABLED=1` のときだけ有効（未設定は旧ログイン）。流れ・切り戻し・検証は `docs/sso.md`。
+コードの交換とセッション作成は `backend/sso.py` が行う。**OTP のセッションは、ここで作って控えた
+`session_id`（`backend/sso_sessions.py`）だけを通す。OTP を一律に許可しないこと。**
+
 ### 許可はStatusHubの判定API（#718）
 
 **誰が通れるかの正本は StatusHub の共通アクセス設定。** `backend/access.py` が `POST /api/access/v1/decision` を
