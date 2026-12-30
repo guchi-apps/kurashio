@@ -2,12 +2,19 @@
 
 import { useEffect, useState } from "react";
 import { AppEntryScreen } from "@/components/app-entry-screen";
+import { AppLoadingScreen } from "@/components/app-loading-screen";
 import { Button } from "@/components/ui/button";
 import {
   NATIVE_AUTH_CANCELLED_EVENT,
   isNativeApp,
   startNativeGoogleSignIn,
 } from "@/lib/native-app";
+import {
+  clearSsoSignedOut,
+  fetchSsoEnabled,
+  mayAutoStartSso,
+  startSso,
+} from "@/lib/sso";
 import { supabase } from "@/lib/supabase-client";
 
 const SIGN_IN_FAILED = "Googleログインに失敗しました";
@@ -21,6 +28,9 @@ function getInitialError(): string {
   // 認証サーバー・バックエンドへ届かなかったとき（#724）。アカウントのせいにしない
   if (authError === "unavailable") {
     return "認証サーバーに接続できませんでした。しばらくしてからやり直してください";
+  }
+  if (authError === "sso_unavailable") {
+    return "共通ログインに接続できませんでした。しばらくしてからやり直してください";
   }
   return "";
 }
@@ -52,6 +62,21 @@ function GoogleMark() {
 export function LoginScreen() {
   const [error, setError] = useState(getInitialError);
   const [signingIn, setSigningIn] = useState(false);
+  // 共通ログインへ自動で送るかもしれないあいだは、ログイン画面を一瞬見せない（#960）
+  const [autoStarting, setAutoStarting] = useState(() => mayAutoStartSso(isNativeApp()));
+
+  useEffect(() => {
+    if (!autoStarting) return;
+    let cancelled = false;
+    void fetchSsoEnabled().then((enabled) => {
+      if (cancelled) return;
+      if (enabled) startSso({ automatic: true });
+      else setAutoStarting(false);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [autoStarting]);
 
   // iOSアプリで認証シートを閉じられたら、ボタンを押せる状態へ戻す
   useEffect(() => {
@@ -74,6 +99,13 @@ export function LoginScreen() {
       return;
     }
 
+    // 本人がログインを始めたので、ログアウト後の「自動で入り直さない」印を外す
+    clearSsoSignedOut();
+    if (await fetchSsoEnabled()) {
+      startSso({ automatic: false });
+      return;
+    }
+
     const { error: signInError } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/auth/callback` },
@@ -83,6 +115,8 @@ export function LoginScreen() {
       setSigningIn(false);
     }
   };
+
+  if (autoStarting) return <AppLoadingScreen label="ログインしています" />;
 
   return (
     <AppEntryScreen>

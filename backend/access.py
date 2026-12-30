@@ -59,6 +59,8 @@ class AccessDecision:
     allowed: bool
     permissions: List[str] = field(default_factory=list)
     reason: Optional[str] = None
+    #: 「全アプリからログアウト」の時刻（秒）。これ以前に作ったセッションは破棄する（#960）
+    sessions_invalid_before: Optional[float] = None
 
 
 @dataclass(frozen=True)
@@ -96,10 +98,12 @@ def parse_response(payload: Any, expect_decision: bool) -> AccessResponse:
         permissions = raw.get("permissions")
         perms = [p for p in permissions if isinstance(p, str)] if isinstance(permissions, list) else []
         reason = raw.get("reason")
+        cutoff = raw.get("sessionsInvalidBefore")
         decision = AccessDecision(
             raw["allowed"],
             perms if raw["allowed"] else [],
             reason if isinstance(reason, str) else None,
+            cutoff if positive(cutoff) else None,
         )
     return AccessResponse(
         payload["appVersion"], payload["ttlSeconds"], payload["maxStaleSeconds"], decision
@@ -110,9 +114,9 @@ def _cache_key(subject: AccessSubject) -> str:
     return f"{subject.sub}\n{subject.email.lower()}"
 
 
-def _post(base_url: str, token: str, body: Dict[str, Any]) -> requests.Response:
+def _post(url: str, token: str, body: Dict[str, Any]) -> requests.Response:
     return requests.post(
-        f"{base_url.rstrip('/')}/api/access/v1/decision",
+        url,
         json=body,
         headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
         timeout=REQUEST_TIMEOUT_SECONDS,
@@ -127,17 +131,24 @@ def _forget_token() -> None:
     shared_token.forget(TOKEN_NAME)
 
 
-def _http_fetch(body: Dict[str, Any]) -> AccessResponse:
+def post_with_app_token(path: str, body: Dict[str, Any]) -> requests.Response:
+    """アプリ別トークンを付けて StatusHub へ POST する。判定と共通ログインの交換（`sso.py`）が使う。"""
     base_url = os.getenv(URL_ENV_VAR) or DEFAULT_ACCESS_API_URL
     token = _get_token()
     if not token:
         raise AccessResponseError(f"{TOKEN_NAME} is not set")
-    response = _post(base_url, token, body)
+    url = f"{base_url.rstrip('/')}{path}"
+    response = _post(url, token, body)
     if response.status_code == 401:
         _forget_token()
         renewed = _get_token()
         if renewed and renewed != token:
-            response = _post(base_url, renewed, body)
+            response = _post(url, renewed, body)
+    return response
+
+
+def _http_fetch(body: Dict[str, Any]) -> AccessResponse:
+    response = post_with_app_token("/api/access/v1/decision", body)
     if response.status_code != 200:
         raise AccessResponseError(f"HTTP {response.status_code}")
     try:

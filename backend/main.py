@@ -12,7 +12,7 @@ import datetime
 import random
 from dotenv import load_dotenv
 from . import aide_data, database, device_tokens, weather, outdoor_config, device_config, aircon_config, aircon_control, apns_notify, apns_subscriptions, bills, energy, energy_links, energy_refetch, garbage, garbage_notify, garbage_notion, island_items, kepco_import, kepco_internal, light_history, push_notify, push_subscriptions, remote, sensor_monitor, tapo_candidates, ui_settings
-from . import access
+from . import access, sso
 from .auth import get_current_user
 from .internal_auth import has_valid_collector_token, require_collector_token, require_internal_bills_write_token, require_internal_control_token, require_internal_island_write_token, require_internal_kepco_write_token, require_internal_token
 from pydantic import BaseModel, ConfigDict, Field, model_validator
@@ -202,6 +202,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="kurashio API", lifespan=lifespan)
+app.include_router(sso.router)
 
 # --- Models ---
 class SensorData(BaseModel):

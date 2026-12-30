@@ -236,6 +236,9 @@ jobs:
           # デプロイしたコミット（#798）。.env へ書いてバックエンドの /api/app-version が返し、
           # gate が稼働版がこのコミットと一致するまで成功にしない（guchi-apps/vps#298）。
           APP_COMMIT_SHA: ${{ github.sha }}
+          # 共通ログイン（docs/sso.md）の切り替え。秘密ではないので repository variable を直接読む。
+          # 未設定・"1" 以外は旧ログイン
+          SSO_ENABLED: ${{ vars.SSO_ENABLED }}
         run: |
           set -euo pipefail
           if ! printf '%s' "$APP_COMMIT_SHA" | grep -Eq '^[0-9a-f]{40}$'; then
@@ -256,7 +259,7 @@ jobs:
             INTERNAL_API_KEY INTERNAL_CONTROL_API_KEY SHARED_TOKEN_API_URL \
             SHARED_TOKEN_API_SECRET NATURE_REMO_TOKEN VAPID_PRIVATE_KEY VAPID_PUBLIC_KEY VAPID_SUBJECT \
             APNS_AUTH_KEY APNS_KEY_ID APNS_TEAM_ID APNS_BUNDLE_ID APNS_ENVIRONMENT DB_USER DB_PASSWORD \
-            DB_HOST DB_PORT DB_NAME COLLECTOR_API_KEY MIGRATE_DATABASE_URL APP_COMMIT_SHA; do
+            DB_HOST DB_PORT DB_NAME COLLECTOR_API_KEY MIGRATE_DATABASE_URL APP_COMMIT_SHA SSO_ENABLED; do
             case "${!name}" in
               *$'\n'*|*$'\r'*) echo "::error::${name} が改行を含むためgateへ送れません（1行の値にしてください）"; exit 1 ;;
             esac
@@ -266,6 +269,7 @@ jobs:
           {
             printf '%s\n' "NODE_ENV=production" "PORT=8000"
             printf '%s\n' "APP_COMMIT_SHA=${APP_COMMIT_SHA}"
+            printf '%s\n' "SSO_ENABLED=${SSO_ENABLED:-0}"
             printf '%s\n' "MIGRATE_DATABASE_URL=${MIGRATE_DATABASE_URL}"
             printf '%s\n' "SUPABASE_URL=${SUPABASE_URL}"
             printf '%s\n' "SUPABASE_PUBLISHABLE_KEY=${SUPABASE_PUBLISHABLE_KEY}"

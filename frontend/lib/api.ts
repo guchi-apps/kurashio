@@ -50,6 +50,7 @@ import { processHistoryData, processAirconHistoryData } from "@/lib/chart-utils"
 import { toApiDateTime, type AirconHistoryPoint } from "@/lib/history-loader";
 import { expandDeviceIdsForHistory } from "@/lib/device-inheritance";
 import { authHeaders, AuthError, signOutThisApp } from "@/lib/auth";
+import { markSsoSignedOut } from "@/lib/sso";
 
 /**
  * バックエンドがこのセッションを受け付けなかった。403 を返すのは認証（`backend/auth.py` の
@@ -58,6 +59,13 @@ import { authHeaders, AuthError, signOutThisApp } from "@/lib/auth";
  */
 function isAuthRejected(status: number): boolean {
   return status === 401 || status === 403;
+}
+
+async function rejectSession(res: Response): Promise<never> {
+  // 全アプリからのログアウトで破棄したセッションは、操作なしで入り直させない（#960）
+  if (res.headers?.get("X-Session-Cutoff")) markSsoSignedOut();
+  await signOutThisApp();
+  throw new AuthError();
 }
 
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -74,10 +82,7 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
     const message = err instanceof Error ? err.message : "Failed to fetch";
     throw new TypeError(`${message} (${url})`);
   }
-  if (isAuthRejected(res.status)) {
-    await signOutThisApp();
-    throw new AuthError();
-  }
+  if (isAuthRejected(res.status)) await rejectSession(res);
   if (!res.ok) throw new Error(`Request failed: ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -90,10 +95,7 @@ async function fetchWithAuth(url: string, init?: RequestInit): Promise<Response>
       ...(init?.headers ?? {}),
     },
   });
-  if (isAuthRejected(res.status)) {
-    await signOutThisApp();
-    throw new AuthError();
-  }
+  if (isAuthRejected(res.status)) await rejectSession(res);
   return res;
 }
 
