@@ -1,143 +1,110 @@
 #!/usr/bin/env node
-// kurashio のアプリアイコンとヘッダーのブランド画像を、assets/ の元画像から一括生成する（#447）。
-//
-// 元画像はどちらもデザイナーから受け取ったPNGで、SVGは無い。
-//   assets/kurashio-app-icon.png     … 1024px・角丸の外は透明
-//   assets/kurashio-brand-source.png … 横長のブランド画像（白背景・キャッチコピー入り）
+// kurashio のアプリアイコンを、ホームの島と同じシオのドット絵から一括生成する（#974）。
+// 形は lib/pixel-island-sprites.ts の SHIO_BODY、色は lib/pixel-island.ts の PALETTE（昼）が正で、
+// 元画像は持たない。
 //
 // sharp は Next.js が連れてくる既存の依存なので、`npm ci` 済みなら追加インストールは要らない。
 //
 //   node scripts/generate-icons.mjs
 
-import { mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)));
-const ASSETS_DIR = join(ROOT, "assets");
 const PUBLIC_DIR = join(ROOT, "public");
 const APP_DIR = join(ROOT, "app");
-// iOSアプリ（#526）のアイコン。Xcodeは1024pxの1枚から各サイズを作る
-const IOS_ICON_DIR = join(dirname(ROOT), "ios", "Kurashio", "Assets.xcassets", "AppIcon.appiconset");
+// iOSアプリ（#526）とWatchアプリのアイコン。Xcodeは1024pxの1枚から各サイズを作る
+const IOS_ICONS = ["Kurashio", "KurashioWatch"].map((target) =>
+  join(dirname(ROOT), "ios", target, "Assets.xcassets", "AppIcon.appiconset", "kurashio-app-icon-1024.png"),
+);
 
-const ICON_SOURCE = join(ASSETS_DIR, "kurashio-app-icon.png");
-const BRAND_SOURCE = join(ASSETS_DIR, "kurashio-brand-source.png");
+// TypeScript を読み込まずに、定義の文字列から取り出す。見つからなければ落とす
+const spriteSource = await readFile(join(ROOT, "lib", "pixel-island-sprites.ts"), "utf8");
+const shioBlock = spriteSource.match(/SHIO_BODY[^=]*=\s*\{[^}]*?rows:\s*\[([^\]]*)\]/)?.[1];
+const SHIO_ROWS = [...(shioBlock ?? "").matchAll(/"([^"]*)"/g)].map((m) => m[1]);
+const paletteSource = await readFile(join(ROOT, "lib", "pixel-island.ts"), "utf8");
+const PALETTE = Object.fromEntries(
+  [...paletteSource.matchAll(/^ {2}(\w): \["(#[0-9a-f]{6})"/gm)].map((m) => [m[1], m[2]]),
+);
+if (SHIO_ROWS.length === 0) throw new Error("SHIO_BODY の行を読み取れません");
 
-// アイコンのタイル色。角丸の外（透明）をこの色で埋めると、端末側の切り抜き
-// （iOSの角丸・Androidのmaskable）に任せられる全面塗りのアイコンになる。
-const ICON_TILE = { r: 234, g: 251, b: 244, alpha: 1 };
+// アイコンは 32×32 マス。1024px で1マス=32px、32px で1マス=1px になる
+const GRID = 32;
+const SHIO_ORIGIN = { x: 8, y: 7 };
 
-// 角丸の透明を残すもの（ブラウザのタブ・Android の purpose: "any"）と、
-// タイル色で埋めるもの（iOS のホーム画面・maskable）を分ける。
-// 絵柄の最外（上の矢印）は中心から一辺の約0.38で、maskable の安全円（0.40）に収まる。
+const rect = (x, y, width, height, fill) =>
+  `<rect x="${x}" y="${y}" width="${width}" height="${height}" fill="${fill}"/>`;
+
+function color(key) {
+  if (!PALETTE[key]) throw new Error(`PALETTE に ${key} がありません`);
+  return PALETTE[key];
+}
+
+/** 空・雲・草地・崖。ホームの島と同じ世界にする */
+function background() {
+  let out =
+    rect(0, 0, GRID, GRID, color("S")) +
+    rect(3, 6, 7, 1, color("c")) +
+    rect(4, 5, 4, 1, color("c")) +
+    rect(23, 9, 6, 1, color("c")) +
+    rect(24, 8, 3, 1, color("c")) +
+    rect(0, 22, GRID, 1, color("l")) +
+    rect(0, 23, GRID, 4, color("g")) +
+    rect(0, 27, GRID, 1, color("d"));
+  for (let x = 0; x < GRID; x += 4) {
+    out += rect(x, 28, 2, 4, color("o")) + rect(x + 2, 28, 2, 4, color("n"));
+  }
+  return out;
+}
+
+function shio() {
+  return SHIO_ROWS.flatMap((row, y) =>
+    // 横に続く同じ色を1つの矩形にまとめる
+    [...row.matchAll(/([^.])\1*/g)].map((run) =>
+      rect(SHIO_ORIGIN.x + run.index, SHIO_ORIGIN.y + y, run[0].length, 1, color(run[1])),
+    ),
+  ).join("");
+}
+
+// ドットの境目がにじまないよう、必ず1マスが整数pxになる大きさで描いてから縮める
+function render(size) {
+  const base = Math.ceil(size / GRID) * GRID;
+  const svg =
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${base}" height="${base}" ` +
+    `viewBox="0 0 ${GRID} ${GRID}" shape-rendering="crispEdges">${background()}${shio()}</svg>`;
+  return sharp(Buffer.from(svg)).resize(size, size, { kernel: "lanczos3" });
+}
+
+// 角丸にするもの（ブラウザのタブ・Android の purpose: "any"）と、全面塗りのままにするもの
+// （iOS のホーム画面・maskable。角は端末が切り抜く）を分ける。
+// シオは maskable の安全円（中心から一辺の0.40）に収まる位置に置いている。
+// ファイル名は絵柄を変えるたびに付け替える（端末が同じURLのアイコンをキャッシュし続けるため）。
 const ICON_OUTPUTS = [
-  { path: join(PUBLIC_DIR, "kurashio-icon-512.png"), size: 512, flatten: false },
-  { path: join(PUBLIC_DIR, "kurashio-icon-192.png"), size: 192, flatten: false },
-  { path: join(PUBLIC_DIR, "kurashio-icon-maskable-512.png"), size: 512, flatten: true },
-  { path: join(PUBLIC_DIR, "kurashio-apple-touch-icon.png"), size: 180, flatten: true },
-  { path: join(PUBLIC_DIR, "kurashio-favicon.png"), size: 32, flatten: false },
-  { path: join(APP_DIR, "apple-icon.png"), size: 180, flatten: true },
-  { path: join(APP_DIR, "icon.png"), size: 32, flatten: false },
-  // iOSアプリのアイコンは透明を持てない（角丸は端末が切り抜く）ので塗りつぶし版
-  { path: join(IOS_ICON_DIR, "kurashio-app-icon-1024.png"), size: 1024, flatten: true },
+  { path: join(PUBLIC_DIR, "kurashio-shio-icon-512.png"), size: 512, rounded: true },
+  { path: join(PUBLIC_DIR, "kurashio-shio-icon-192.png"), size: 192, rounded: true },
+  { path: join(PUBLIC_DIR, "kurashio-shio-maskable-512.png"), size: 512, rounded: false },
+  { path: join(PUBLIC_DIR, "kurashio-shio-apple-touch-icon.png"), size: 180, rounded: false },
+  { path: join(PUBLIC_DIR, "kurashio-shio-favicon.png"), size: 32, rounded: true },
+  { path: join(APP_DIR, "apple-icon.png"), size: 180, rounded: false },
+  { path: join(APP_DIR, "icon.png"), size: 32, rounded: true },
+  ...IOS_ICONS.map((path) => ({ path, size: 1024, rounded: false })),
 ];
 
-// ブランド画像のうちヘッダーに使う範囲（元画像の画素座標）。キャッチコピーは
-// ヘッダーの高さ（約36px）では潰れて読めないため、アイコンのタイルとロゴ文字だけを使う。
-const BRAND_TILE = { left: 174, top: 215, width: 441, height: 433, radius: 100 };
-const BRAND_WORDMARK = { left: 700, top: 318, width: 906, height: 188 };
-const BRAND_GAP = 64;
-// 書き出す高さ。ヘッダーでは36px前後で出すので、4倍あれば高密度の画面でも粗くならない。
-const BRAND_OUTPUT_HEIGHT = 144;
-// ダークテーマでロゴ文字（濃い紺）を塗り替える色。黄色の点とタイルはそのまま使う。
-const BRAND_DARK_TEXT = [229, 238, 236];
-
-await mkdir(PUBLIC_DIR, { recursive: true });
-await mkdir(APP_DIR, { recursive: true });
-await mkdir(IOS_ICON_DIR, { recursive: true });
-
-for (const { path, size, flatten } of ICON_OUTPUTS) {
-  let image = sharp(ICON_SOURCE).resize(size, size, { kernel: "lanczos3" });
-  if (flatten) image = image.flatten({ background: ICON_TILE });
-  await image.png().toFile(path);
-  console.log(`Wrote ${path} (${size}x${size})`);
-}
-
-/** 角丸のタイルを切り出し、角の外を透明にする。 */
-async function extractTile() {
-  const { left, top, width, height, radius } = BRAND_TILE;
-  const mask = Buffer.from(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}">` +
-      `<rect width="${width}" height="${height}" rx="${radius}" ry="${radius}"/></svg>`,
-  );
-  return sharp(BRAND_SOURCE)
-    .extract({ left, top, width, height })
-    .ensureAlpha()
-    .composite([{ input: mask, blend: "dest-in" }])
-    .png()
-    .toBuffer();
-}
-
-/**
- * 白背景のロゴ文字から白を抜く（色→透明。GIMP の Color to Alpha と同じ考え方）。
- * 輪郭のアンチエイリアスを半透明として残すので、どの背景に載せても縁が白く浮かない。
- * `darkText` を渡すと、濃い画素（ロゴ文字）だけその色へ塗り替える。
- */
-async function extractWordmark(darkText) {
-  const { left, top, width, height } = BRAND_WORDMARK;
-  const { data, info } = await sharp(BRAND_SOURCE)
-    .extract({ left, top, width, height })
-    .removeAlpha()
-    .raw()
-    .toBuffer({ resolveWithObject: true });
-  const out = Buffer.alloc(info.width * info.height * 4);
-  for (let i = 0, o = 0; i < data.length; i += 3, o += 4) {
-    const rgb = [data[i], data[i + 1], data[i + 2]];
-    const alpha = Math.max(...rgb.map((c) => (255 - c) / 255));
-    if (alpha < 0.02) continue;
-    let color = rgb.map((c) => Math.round((c - 255 * (1 - alpha)) / alpha));
-    const luminance = 0.2126 * color[0] + 0.7152 * color[1] + 0.0722 * color[2];
-    if (darkText && luminance < 110) color = darkText;
-    out[o] = color[0];
-    out[o + 1] = color[1];
-    out[o + 2] = color[2];
-    out[o + 3] = Math.round(alpha * 255);
+for (const { path, size, rounded } of ICON_OUTPUTS) {
+  let image = render(size);
+  if (rounded) {
+    const radius = Math.round(size * 0.22);
+    const mask = Buffer.from(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">` +
+        `<rect width="${size}" height="${size}" rx="${radius}" ry="${radius}"/></svg>`,
+    );
+    image = sharp(await image.png().toBuffer()).composite([{ input: mask, blend: "dest-in" }]);
+  } else {
+    // iOSアプリのアイコンは透明度の層を持てない
+    image = image.removeAlpha();
   }
-  return sharp(out, { raw: { width: info.width, height: info.height, channels: 4 } })
-    .png()
-    .toBuffer();
-}
-
-const tile = await extractTile();
-const canvasWidth = BRAND_TILE.width + BRAND_GAP + BRAND_WORDMARK.width;
-const canvasHeight = BRAND_TILE.height;
-// ロゴ文字はタイルの縦中央に置く
-const wordmarkTop = Math.round((canvasHeight - BRAND_WORDMARK.height) / 2);
-
-for (const [name, darkText] of [
-  ["kurashio-brand.png", null],
-  ["kurashio-brand-dark.png", BRAND_DARK_TEXT],
-]) {
-  const wordmark = await extractWordmark(darkText);
-  const composed = await sharp({
-    create: {
-      width: canvasWidth,
-      height: canvasHeight,
-      channels: 4,
-      background: { r: 0, g: 0, b: 0, alpha: 0 },
-    },
-  })
-    .composite([
-      { input: tile, left: 0, top: 0 },
-      { input: wordmark, left: BRAND_TILE.width + BRAND_GAP, top: wordmarkTop },
-    ])
-    .png()
-    .toBuffer();
-  const path = join(PUBLIC_DIR, name);
-  const { width } = await sharp(composed)
-    .resize({ height: BRAND_OUTPUT_HEIGHT, kernel: "lanczos3" })
-    .png({ compressionLevel: 9 })
-    .toFile(path);
-  console.log(`Wrote ${path} (${width}x${BRAND_OUTPUT_HEIGHT})`);
+  await image.png({ compressionLevel: 9 }).toFile(path);
+  console.log(`Wrote ${path} (${size}x${size})`);
 }

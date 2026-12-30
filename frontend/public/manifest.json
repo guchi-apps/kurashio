@@ -3,19 +3,19 @@
   "name": "kurashio",
   "icons": [
     {
-      "src": "/kurashio-icon-192.png",
+      "src": "/kurashio-shio-icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/kurashio-icon-512.png",
+      "src": "/kurashio-shio-icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
     },
     {
-      "src": "/kurashio-icon-maskable-512.png",
+      "src": "/kurashio-shio-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
