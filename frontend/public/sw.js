@@ -23,8 +23,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       tag: payload.tag,
-      icon: "/kurashio-icon-192.png",
-      badge: "/kurashio-icon-192.png",
+      icon: "/kurashio-shio-icon-192.png",
+      badge: "/kurashio-shio-icon-192.png",
       data: { url: payload.url || "/" },
     })
   );

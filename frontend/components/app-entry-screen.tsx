@@ -4,10 +4,9 @@ import { cn } from "@/lib/utils";
  * アプリアイコン。ホーム画面のアイコンをタップしてから開くまでの絵をつなげるため、
  * 起動直後の画面はこれを出す。
  *
- * **絵柄を持たず、生成済みの `public/kurashio-icon-192.png` をそのまま表示する。**
- * アイコンの正は `assets/kurashio-app-icon.png`（CLAUDE.md「アプリアイコン」）で、
- * ここに絵柄を書き写すと描き直したときの更新漏れが増えるため。
- * タイルの背景色もPNGに含まれているので、ホーム画面のアイコンと必ず同じ見た目になる。
+ * **生成済みの `public/kurashio-shio-icon-192.png` をそのまま表示する。**
+ * アイコンは `scripts/generate-icons.mjs` が作り（CLAUDE.md「アプリアイコン」）、
+ * 背景の色もPNGに含まれているので、ホーム画面のアイコンと必ず同じ見た目になる。
  */
 export function AppBrandMark({ className }: { className?: string }) {
   return (
@@ -15,7 +14,7 @@ export function AppBrandMark({ className }: { className?: string }) {
     // next/imageを挟むと`/_next/image?url=...`のURLになるだけなので素の<img>で出す
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src="/kurashio-icon-192.png"
+      src="/kurashio-shio-icon-192.png"
       alt="kurashio"
       width={88}
       height={88}

@@ -34,10 +34,12 @@ struct ConnectionErrorView: View {
 
             Button(action: retry) {
                 HStack(spacing: 8) {
-                    if isRetrying { ProgressView().tint(.white) }
+                    if isRetrying { ProgressView().tint(Color("HeaderBand")) }
                     Text(isRetrying ? "読み込んでいます" : "再読み込み")
                 }
                 .font(.body.weight(.semibold))
+                // ダークのアクセントは明るい黄緑で白い文字が読めないため、下地の色で抜く
+                .foregroundStyle(Color("HeaderBand"))
                 .padding(.horizontal, 28)
                 .frame(minHeight: 46)
             }

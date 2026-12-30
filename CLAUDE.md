@@ -549,32 +549,26 @@ WebKitに見つけさせる。**重なり順は `z-[45]`**で、上の帯と #48
 `<header>`を測るように変えない限り）。今後 #482/#513 系の「WebKitに固定ヘッダーと誤認させる」対策を
 iOS 27で再度試すのは、上記の実測から見込みが薄い。
 
-## アプリアイコン・ブランド画像
+## アプリアイコン
 
 **表示名は `kurashio`（#447）。** 画面・manifest・通知・ログイン通知の `source` は kurashio だが、
 リポジトリ名・DB名・localStorage のキー（`myroom_*`）・イベント名（`myroom-*`）・`sw.js` の
 `CACHE_NAME`・コンポーネント名（`MyRoomDashboard`）は**内部識別子として `myroom` のまま残している。**
 キーを変えると保存済みの設定が読めなくなるので、名前を揃えるためだけに変えないこと。
 
-**アイコンとブランド画像の正は `frontend/assets/` の2枚のPNG**（`kurashio-app-icon.png`・
-`kurashio-brand-source.png`。受け取った素材にSVGが無いため）。差し替えたら
-`cd frontend && node scripts/generate-icons.mjs` を実行すると、`public/kurashio-*.png` と
-`app/apple-icon.png` / `app/icon.png` がまとめて書き出される。ラスタライズには **sharp**
-（Next.js が連れてくる既存の依存）を使うので、`npm ci` 済みなら追加インストールは要らない。
+**アイコンの正は、ホームの島と同じシオのドット絵**（`frontend/lib/pixel-island-sprites.ts` の `SHIO_BODY` と
+`lib/pixel-island.ts` の `PALETTE` の昼の色・#974）。元画像のPNGは持たない。シオや色を変えたら
+`cd frontend && node scripts/generate-icons.mjs` を実行すると、`public/kurashio-shio-*.png`・
+`app/apple-icon.png` / `app/icon.png`・iOSとWatchの `AppIcon.appiconset` がまとめて書き出される。
+ラスタライズには **sharp**（Next.js が連れてくる既存の依存）を使うので、追加インストールは要らない。
 
 - **アイコンのファイル名は変えるたびに付け替える。** iOS のホーム画面・ブラウザは同じURLの
-  アイコンをキャッシュし続けるため、中身だけ差し替えると旧アイコンが残る。`icon-192.png` から
-  `kurashio-icon-192.png` へ変えたのはこのため（`app/` の2つは Next.js がハッシュ付きURLにする）
-- **maskable は角をタイル色で塗った別ファイル**（`kurashio-icon-maskable-512.png`）。Android は
-  中央80%の円で切り抜くため、絵柄は中心から一辺の0.40以内に収める（今の絵は0.38）。
-  Apple Touch Icon も同じく塗りつぶし版（透明な角は iOS で黒くなる）
-- **ヘッダーは #944 からブランド画像を使っていない**（`components/shio-mark.tsx` のシオの顔＋文字）。`kurashio-brand*.png` と
-  下の2項目は画像を戻すときのために残してある
-- **ヘッダーのブランド画像は、元画像のタイルとロゴ文字だけを座標で切り出して並べ直している。**
-  キャッチコピーはヘッダーの高さでは読めないため使わない。元画像を差し替えたら
-  `BRAND_TILE`・`BRAND_WORDMARK` の座標を測り直すこと。白背景は色→透明で抜いている
-- **ダークテーマ用に、ロゴ文字だけ明るく塗った `kurashio-brand-dark.png` を別に持つ。**
-  元の文字は濃い紺で、ダークの背景では沈む。ヘッダーは `dark:hidden` / `dark:block` で出し分ける
+  アイコンをキャッシュし続けるため、中身だけ差し替えると旧アイコンが残る（`app/` の2つは
+  Next.js がハッシュ付きURLにする）
+- **maskable は角を丸めない別ファイル**（`kurashio-shio-maskable-512.png`）。Android は中央80%の円で
+  切り抜くため、シオは中心から一辺の0.40以内に収める。Apple Touch Icon・iOSも全面塗り
+  （透明な角は iOS で黒くなる）
+- **ヘッダーは画像を使わない**（`components/shio-mark.tsx` のシオの顔＋文字）
 
 ## 本番DBのマイグレーション
 
