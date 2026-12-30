@@ -34,12 +34,11 @@ struct ConnectionErrorView: View {
 
             Button(action: retry) {
                 HStack(spacing: 8) {
-                    if isRetrying { ProgressView().tint(Color("HeaderBand")) }
+                    if isRetrying { ProgressView().tint(labelColor) }
                     Text(isRetrying ? "読み込んでいます" : "再読み込み")
                 }
                 .font(.body.weight(.semibold))
-                // ダークのアクセントは明るい黄緑で白い文字が読めないため、下地の色で抜く
-                .foregroundStyle(Color("HeaderBand"))
+                .foregroundStyle(labelColor)
                 .padding(.horizontal, 28)
                 .frame(minHeight: 46)
             }
@@ -57,6 +56,12 @@ struct ConnectionErrorView: View {
         .padding(.horizontal, 36)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color("HeaderBand"))
+    }
+
+    /// ダークのアクセントは明るい黄緑で白い文字が読めないため、下地の色で抜く。
+    /// 再試行中（無効）は下地が薄い灰色になり下地の色では読めないので、灰色の文字にする
+    private var labelColor: Color {
+        isRetrying ? .secondary : Color("HeaderBand")
     }
 
     private var symbolName: String {
