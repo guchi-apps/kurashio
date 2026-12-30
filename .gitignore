@@ -15,10 +15,6 @@ data/apns_tokens.json.lock
 data/sensor_alert_state.json
 data/garbage_notify_state.json
 data/garbage_notion_state.json
-data/filament.json
-data/filament.json.lock
-data/bambu_state.json
-data/bambu_state.json.lock
 data/tapo_candidates.json
 data/tapo_candidates.json.lock
 __pycache__/
@@ -28,7 +24,7 @@ venv/
 collectors/.venv-tapo/
 # collectors/tapo_to_myroom.py が覚える探索結果（IPと名前。環境ごとの値）
 collectors/.tapo-hosts.json
-# collectors/bambu_to_myroom.py 用の専用venv（paho-mqtt）
+# 廃止した収集の専用venv。配布先に残っていると自動追従が止まるため、除外は残す
 collectors/.venv-bambu/
 .pytest_cache/
 .tools/

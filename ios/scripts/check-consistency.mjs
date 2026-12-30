@@ -161,22 +161,24 @@ export function collectProblems(files) {
     }
   }
 
-  // 8. 帯の色（#949）: アプリの下地 HeaderBand.colorset は Web の --header-band（ライト・ダーク）と同じ色
-  if (files.headerBand) {
+  // 8. 色（#949・#974）: アプリの colorset は Web のトークン（ライト・ダーク）と同じ色
+  for (const [name, content, token] of [
+    ["HeaderBand", files.headerBand, "--header-band"],
+    ["AccentColor", files.accentColor, "--primary"],
+  ]) {
+    if (!content) continue;
     const hex = (selector) =>
-      files.globalsCss.match(new RegExp(`${selector}\\s*\\{[^}]*--header-band:\\s*#([0-9a-fA-F]{6})`))?.[1].toUpperCase();
+      files.globalsCss.match(new RegExp(`${selector}\\s*\\{[^}]*${token}:\\s*#([0-9a-fA-F]{6})`))?.[1].toUpperCase();
     const web = { ライト: hex(":root"), ダーク: hex("\\.dark") };
     const app = {};
-    for (const entry of JSON.parse(files.headerBand).colors) {
+    for (const entry of JSON.parse(content).colors) {
       const { red, green, blue } = entry.color.components;
       const dark = entry.appearances?.some((a) => a.value === "dark");
       app[dark ? "ダーク" : "ライト"] = [red, green, blue].map((v) => v.replace(/^0x/i, "")).join("").toUpperCase();
     }
     for (const mode of ["ライト", "ダーク"]) {
       if (!web[mode] || web[mode] !== app[mode]) {
-        problems.push(
-          `${mode}の帯の色が違います: Web の --header-band は #${web[mode]}、HeaderBand.colorset は #${app[mode]}`
-        );
+        problems.push(`${mode}の色が違います: Web の ${token} は #${web[mode]}、${name}.colorset は #${app[mode]}`);
       }
     }
   }
@@ -205,6 +207,7 @@ function main() {
     appInfoPlist: read("ios", "Kurashio", "Info.plist"),
     globalsCss: read("frontend", "app", "globals.css"),
     headerBand: read("ios", "Kurashio", "Assets.xcassets", "HeaderBand.colorset", "Contents.json"),
+    accentColor: read("ios", "Kurashio", "Assets.xcassets", "AccentColor.colorset", "Contents.json"),
   });
 
   if (problems.length > 0) {

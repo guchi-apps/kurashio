@@ -40,16 +40,6 @@ def data_dir(tmp_path, monkeypatch):
         "backend.garbage_notion.STATE_PATH",
         tmp_path / "garbage_notion_state.json",
     )
-    # Bambu の最新状態も DB_MOCK ではファイルに落ちる（本番は app_settings テーブル）
-    monkeypatch.setattr(
-        "backend.bambu.STATE_PATH",
-        tmp_path / "bambu_state.json",
-    )
-    # フィラメントの在庫も DB_MOCK ではファイルに落ちる（本番は app_settings テーブル）
-    monkeypatch.setattr(
-        "backend.filament.FILE_PATH",
-        tmp_path / "filament.json",
-    )
     monkeypatch.setattr(
         "backend.energy_links.FILE_PATH",
         tmp_path / "energy_links.json",

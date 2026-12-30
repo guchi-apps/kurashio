@@ -34,6 +34,14 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "6.0.0",
+    date: "2026-12-30",
+    changes: [
+      "アプリのアイコンを、ホームの島に登場するシオのドット絵に変更しました。",
+      "3Dプリンターの状態カードとフィラメント在庫の画面を削除しました（別アプリへ移行）。",
+    ],
+  },
+  {
     version: "5.7.0",
     date: "2026-12-29",
     changes: [

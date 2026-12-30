@@ -1,6 +1,5 @@
 import type { ChartColorSettings } from "@/lib/chart-colors";
 import type { DisplayOrderItem } from "@/lib/display-order";
-import type { FilamentPayload } from "@/lib/filament";
 import type { GarbageSchedule } from "@/lib/garbage";
 import type { IslandItem } from "@/lib/island-items";
 import type { RemoteButtons } from "@/lib/remote";
@@ -42,17 +41,12 @@ export interface DashboardSnapshotUiSettings {
   lightThresholds: Record<string, number>;
 }
 
-/**
- * 「暮らし」のカードなど、センサー以外の表示データ（#735）。
- * **3Dプリンターの状態は持たない。** 印刷の進捗は分単位で変わり、「いま」の基準も応答の時刻なので、
- * 前回の値を出すと終わった印刷を印刷中と見せてしまう（フィラメント残量はアプリの記録なので持つ）
- */
+/** 「暮らし」のカードなど、センサー以外の表示データ（#735） */
 export interface DashboardSnapshotLife {
   garbageSchedule: GarbageSchedule | null;
   energyBreakdown: EnergyBreakdown | null;
   remoteButtons: RemoteButtons | null;
   billSummary: UtilityBillSummary | null;
-  filament: FilamentPayload | null;
   /** 古い控えには無い（#956） */
   islandItems?: IslandItem[] | null;
   sensorStatuses: SensorDeviceStatus[];

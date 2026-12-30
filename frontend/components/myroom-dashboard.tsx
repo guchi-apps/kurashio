@@ -18,8 +18,6 @@ import { RoomRow, type MetricsDisplayState } from "@/components/room-row";
 import { ShioMark } from "@/components/shio-mark";
 import { TrendPanel } from "@/components/trend-panel";
 import { BillCard } from "@/components/bill-card";
-import { PrinterCard } from "@/components/printer-card";
-import { FilamentSheet } from "@/components/filament-sheet";
 import { ComingSoonCard } from "@/components/coming-soon-card";
 import { GarbageCard } from "@/components/garbage-card";
 import { NativeWidgetSnapshotSync } from "@/components/native-widget-snapshot-sync";
@@ -33,11 +31,9 @@ import { AirconControlPanel } from "@/components/aircon-control-panel";
 import { AirconDetailPanel } from "@/components/aircon-detail-panel";
 import {
   fetchBillsSummary,
-  fetchBambuPrinter,
   fetchDashboardData,
   fetchDevices,
   fetchEnergyBreakdown,
-  fetchFilament,
   fetchIslandItems,
   setIslandItemOnIsland,
   deleteIslandItem,
@@ -109,10 +105,7 @@ import {
   ENERGY_CARD_KEY,
   GARBAGE_CARD_KEY,
   REMOTE_CARD_KEY,
-  PRINTER_CARD_KEY,
 } from "@/lib/dashboard-sections";
-import type { BambuPrinterResponse } from "@/lib/bambu";
-import type { FilamentPayload } from "@/lib/filament";
 import type { IslandItem } from "@/lib/island-items";
 import { buildGarbageHighlight, type GarbageSchedule } from "@/lib/garbage";
 import {
@@ -247,11 +240,6 @@ export function MyRoomDashboard() {
   const [staleThresholdMinutes, setStaleThresholdMinutes] = useState<number | null>(null);
   const [garbageSchedule, setGarbageSchedule] = useState<GarbageSchedule | null>(null);
   const [garbageError, setGarbageError] = useState(false);
-  const [bambuPrinter, setBambuPrinter] = useState<BambuPrinterResponse | null>(null);
-  const [bambuError, setBambuError] = useState(false);
-  // フィラメント在庫（#445）。プリンターの接続とは別に取り、取れなかったときは欄を出さない
-  const [filament, setFilament] = useState<FilamentPayload | null>(null);
-  const [filamentOpen, setFilamentOpen] = useState(false);
   const [remoteButtons, setRemoteButtons] = useState<RemoteButtons | null>(null);
   const [remoteError, setRemoteError] = useState(false);
   const [energyBreakdown, setEnergyBreakdown] = useState<EnergyBreakdown | null>(null);
@@ -454,7 +442,6 @@ export function MyRoomDashboard() {
         setEnergyBreakdown((prev) => prev ?? life.energyBreakdown);
         setRemoteButtons((prev) => prev ?? life.remoteButtons);
         setBillSummary((prev) => prev ?? life.billSummary);
-        setFilament((prev) => prev ?? life.filament);
         setIslandItems((prev) => prev ?? life.islandItems ?? null);
         setSensorStatuses((prev) => (prev.length ? prev : life.sensorStatuses));
         setStaleThresholdMinutes((prev) => prev ?? life.staleThresholdMinutes);
@@ -706,8 +693,6 @@ export function MyRoomDashboard() {
           energy,
           remote,
           bills,
-          bambu,
-          filamentData,
           islandItemList,
           outdoorList,
           outdoorWeathers,
@@ -718,8 +703,6 @@ export function MyRoomDashboard() {
           fetchEnergyBreakdown().catch(() => null),
           fetchRemoteButtons().catch(() => null),
           fetchBillsSummary().catch(() => null),
-          fetchBambuPrinter().catch(() => null),
-          fetchFilament().catch(() => null),
           fetchIslandItems().catch(() => null),
           fetchOutdoorLocations().catch(() => null),
           fetchOutdoorLocationsWeather().catch(() => null),
@@ -746,9 +729,6 @@ export function MyRoomDashboard() {
         setRemoteError(remote == null);
         if (bills) setBillSummary(bills);
         setBillError(bills == null);
-        if (bambu) setBambuPrinter(bambu);
-        setBambuError(bambu == null);
-        if (filamentData) setFilament(filamentData);
         if (islandItemList) setIslandItems(islandItemList);
         // 地点そのものは `/devices` からしか変わらないので、取れなかったときは前回を残す
         if (outdoorList) setOutdoorLocations(outdoorList);
@@ -828,7 +808,6 @@ export function MyRoomDashboard() {
         energyBreakdown,
         remoteButtons,
         billSummary,
-        filament,
         islandItems,
         sensorStatuses,
         staleThresholdMinutes,
@@ -851,7 +830,6 @@ export function MyRoomDashboard() {
     energyBreakdown,
     remoteButtons,
     billSummary,
-    filament,
     islandItems,
     sensorStatuses,
     staleThresholdMinutes,
@@ -1552,19 +1530,6 @@ export function MyRoomDashboard() {
                       />
                     );
                   }
-                  if (card.key === PRINTER_CARD_KEY) {
-                    return (
-                      <PrinterCard
-                        key={card.key}
-                        printer={bambuPrinter}
-                        loading={!dashboardDataLoaded && bambuPrinter == null}
-                        error={bambuError && bambuPrinter == null}
-                        filament={filament}
-                        onOpenFilament={() => setFilamentOpen(true)}
-                        onAcknowledged={setBambuPrinter}
-                      />
-                    );
-                  }
                   return null;
                 })}
               </div>
@@ -1757,19 +1722,6 @@ export function MyRoomDashboard() {
               .then((next) => setBillSummary(next))
               .catch(() => {});
           }}
-        />
-      )}
-
-      {filamentOpen && filament && (
-        <FilamentSheet
-          payload={filament}
-          suggestedNote={
-            bambuPrinter?.printer?.state === "finished"
-              ? (bambuPrinter.printer.job.name ?? null)
-              : null
-          }
-          onChange={setFilament}
-          onClose={() => setFilamentOpen(false)}
         />
       )}
 

@@ -18,7 +18,7 @@ SwiftUI + WKWebView の薄い殻です（#526）。**画面と機能はすべて
 |---|---|---|
 | 画面・機能（`frontend/`・`backend/`） | main へマージ → 自動デプロイ | **何もしなくてよい。** 次に開いたとき（または10分ごとの更新チェック #277）にWeb版の新しいビルドが出る |
 | アプリの殻（`ios/`） | 影響なし（`out/` 以外は配信されない） | main のリリースで **TestFlight へ自動配布**（配布物が変わったときだけ・#591）。iPhone の TestFlight アプリで更新する。開発ビルドは Mac mini から入れ直す |
-| アイコン（`frontend/assets/kurashio-app-icon.png`） | `node scripts/generate-icons.mjs`（`frontend/`で実行） | 同じスクリプトで `ios/.../AppIcon.appiconset` も書き出される。**そのあとビルドし直す** |
+| アイコン（シオのドット絵・`frontend/lib/pixel-island-sprites.ts`） | `node scripts/generate-icons.mjs`（`frontend/`で実行） | 同じスクリプトで `ios/.../AppIcon.appiconset` も書き出される。**そのあとビルドし直す** |
 | バージョン | `frontend/package.json`（changelog と揃える） | Xcode の `MARKETING_VERSION`。`frontend/package.json` と自動で同期される（下記「バージョンの同期」参照。#535） |
 
 **Web版とiOS版のリリースは独立しています。** Web版を main へ出すたびにアプリを入れ直す必要はありません。
@@ -32,7 +32,7 @@ SwiftUI + WKWebView の薄い殻です（#526）。**画面と機能はすべて
 | `frontend/`・`backend/` のみ | 不要 | main へのマージで自動デプロイ。アプリは次に開いたとき（10分ごとの更新チェック #277）に反映 | なし |
 | `frontend/lib/native-app.ts`・`widget-sensors.ts` など Swift と形を共有するファイル | 不要（ただし Swift 側と揃っているか確認） | CI が `check-consistency.mjs` で戻り先スキーム・ブリッジ名などを照合。develop→main のPRに確認コメント | 形（メッセージ・スナップショットの項目）を変えたなら Swift 側も直す |
 | `ios/` の Swift・pbxproj・アイコン | **要る** | CI が共有 Swift の一致・pbxproj の整合を照合。develop→main のPRに「更新が必要」のコメント。**main のデプロイ後に TestFlight へ自動配布**（下の「TestFlight への自動配布」） | TestFlight アプリで更新（開発ビルドなら下の「入れ直し」を1コマンド実行） |
-| 版番号（`MARKETING_VERSION`） | 不要（次に入れ直すときに反映） | リリースのバンプPRが `sync-version.mjs` で同期（#535） | なし |
+| 版番号（`MARKETING_VERSION`） | 不要（次に入れ直すときに反映） | `release-flow-version.yml` の版上げコミットが `sync-version.mjs` で同期（#535） | なし |
 
 **いつ入れ直すか: Web側が main へデプロイされた後に、`main` から。** 殻は本番URLを開くので、
 Web側と対になる変更（新しいブリッジのメッセージなど）は Web が先に本番へ出ていないと噛み合わない。
