@@ -346,6 +346,22 @@ collectors/deploy/collectors-deploy.sh status   # 状態（--json も可。異�
 - 配布は **リリースタグ単位**。`DEPLOY_REF=v4.37.3 collectors/deploy/collectors-deploy.sh` で特定のタグも指せる
   （前に進める場合のみ。戻すのは手作業）
 
+### collector を廃止するとき
+
+**自動追従はリポジトリから消えた unit を停止も削除もしない。** `status` もリポジトリにある unit しか
+見ないので、残っていても異常にならない。廃止を含むリリースが届いたら、サブPCで手で撤去する
+（`<name>` は unit 名。timer が無い常駐は `.timer` の指定を省く）。
+
+```bash
+systemctl --user disable --now <name>.timer <name>.service
+rm -r ~/.config/systemd/user/<name>.{timer,service,service.d}
+systemctl --user daemon-reload
+systemctl --user list-unit-files 'myroom*'   # 残っていないことを確かめる
+```
+
+専用の venv（`collectors/.venv-*`）を消さずに残すなら、`.gitignore` の除外も残すこと
+（未追跡の差分になると自動追従が止まる）。
+
 ### 更新失敗からの再試行
 
 - 更新を始める前に差分の基点を `~/.local/state/myroom-collectors/pending-base` へ保存する。
