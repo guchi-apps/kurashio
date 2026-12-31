@@ -9,6 +9,8 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 from fastapi import FastAPI, HTTPException
 from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
 
 from backend import access, auth, sso, sso_sessions
 from tests.test_auth_login import (
@@ -222,3 +224,46 @@ def test_無効なら入口も交換も無い(client, monkeypatch):
     assert client.get("/api/auth/sso/config").json() == {"enabled": False}
     assert client.get("/api/auth/sso/start", follow_redirects=False).status_code == 404
     assert _exchange(client, "s").status_code == 404
+
+
+@pytest.fixture
+def sso_db(monkeypatch, tmp_path):
+    """本番のDB経路（`app_settings` の1行）をSQLiteで通す。"""
+    engine = create_engine(f"sqlite:///{tmp_path / 'sso.db'}")
+    sso_sessions.database.AppSetting.__table__.create(engine)
+    factory = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+    monkeypatch.setattr(sso_sessions.database, "DB_MOCK", False)
+    monkeypatch.setattr(sso_sessions.database, "SessionLocal", factory)
+    return factory
+
+
+def test_DBに行を作って控え_追記しても前の控えが残る(sso_db):
+    assert not sso_sessions.is_recorded("first", SUB)
+    sso_sessions.record("first", SUB)
+    sso_sessions.record("second", "someone-else")
+
+    with sso_db() as db:
+        rows = db.query(sso_sessions.database.AppSetting).all()
+        assert [row.setting_key for row in rows] == [sso_sessions.SETTING_KEY]
+        saved = json.loads(rows[0].setting_value)
+    assert {sid: entry["sub"] for sid, entry in saved.items()} == {
+        "first": SUB,
+        "second": "someone-else",
+    }
+    assert sso_sessions.is_recorded("first", SUB)
+    assert sso_sessions.is_recorded("second", "someone-else")
+    assert not sso_sessions.is_recorded("second", SUB)
+    assert not sso_sessions.FILE_PATH.exists()
+
+
+def test_DBの値が壊れていても控え直せる(sso_db):
+    with sso_db() as db:
+        db.add(
+            sso_sessions.database.AppSetting(
+                setting_key=sso_sessions.SETTING_KEY, setting_value="not json"
+            )
+        )
+        db.commit()
+    assert not sso_sessions.is_recorded("first", SUB)
+    sso_sessions.record("first", SUB)
+    assert sso_sessions.is_recorded("first", SUB)

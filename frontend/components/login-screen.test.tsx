@@ -20,6 +20,17 @@ describe("LoginScreen", () => {
     expect(html).toContain("min-h-[96px]");
   });
 
+  describe("共通ログインが有効か確かめているあいだ", () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    it("まだログイン処理をしていないので「ログインしています」とは出さない（#984）", () => {
+      vi.stubGlobal("window", { location: { search: "" } });
+      const html = renderToStaticMarkup(<LoginScreen />);
+      expect(html).toContain("読み込み中");
+      expect(html).not.toContain("ログインしています");
+    });
+  });
+
   describe("戻ってきたときのエラー表示", () => {
     afterEach(() => vi.unstubAllGlobals());
 

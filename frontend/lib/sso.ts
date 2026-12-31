@@ -82,6 +82,18 @@ export function startSso({ automatic }: { automatic: boolean }): void {
   window.location.assign(`/api/auth/sso/start?next=${encodeURIComponent(next)}`);
 }
 
+/**
+ * 画面が bfcache から復元されたとき（共通ログインから「戻る」など）に呼ぶ。
+ * 復元では state が残り effect も再実行されないので、移動中の表示はここで戻す（#984）。
+ */
+export function onRestoredFromCache(target: EventTarget, handler: () => void): () => void {
+  const listener = (event: Event) => {
+    if ((event as PageTransitionEvent).persisted) handler();
+  };
+  target.addEventListener("pageshow", listener);
+  return () => target.removeEventListener("pageshow", listener);
+}
+
 export type SsoSession = { access_token: string; refresh_token: string; next: string };
 
 export type SsoCallbackResult =
