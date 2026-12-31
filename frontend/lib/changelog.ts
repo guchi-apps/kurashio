@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "6.1.1",
+    date: "2026-12-31",
+    changes: [
+      "共通ログインの途中で「戻る」を押したときに、「ログインしています」の表示のまま止まってしまう問題を直しました。ログイン画面に戻り、もう一度ボタンを押せます。また、ログインの確認中は「ログインしています」と表示せず、読み込み画面を表示するようにしました。",
+    ],
+  },
+  {
     version: "6.1.0",
     date: "2026-12-31",
     changes: [
