@@ -13,6 +13,7 @@ import {
   clearSsoSignedOut,
   fetchSsoEnabled,
   mayAutoStartSso,
+  onRestoredFromCache,
   startSso,
 } from "@/lib/sso";
 import { supabase } from "@/lib/supabase-client";
@@ -62,21 +63,36 @@ function GoogleMark() {
 export function LoginScreen() {
   const [error, setError] = useState(getInitialError);
   const [signingIn, setSigningIn] = useState(false);
-  // 共通ログインへ自動で送るかもしれないあいだは、ログイン画面を一瞬見せない（#960）
-  const [autoStarting, setAutoStarting] = useState(() => mayAutoStartSso(isNativeApp()));
+  // 共通ログインへ自動で送るかもしれないあいだは、ログイン画面を一瞬見せない（#960）。
+  // 有効か確かめるまで（checking）は、ログイン中とは言わない（#984）
+  const [autoStart, setAutoStart] = useState<"checking" | "redirecting" | "off">(() =>
+    mayAutoStartSso(isNativeApp()) ? "checking" : "off"
+  );
 
   useEffect(() => {
-    if (!autoStarting) return;
+    if (autoStart !== "checking") return;
     let cancelled = false;
     void fetchSsoEnabled().then((enabled) => {
       if (cancelled) return;
-      if (enabled) startSso({ automatic: true });
-      else setAutoStarting(false);
+      if (enabled) {
+        setAutoStart("redirecting");
+        startSso({ automatic: true });
+      } else setAutoStart("off");
     });
     return () => {
       cancelled = true;
     };
-  }, [autoStarting]);
+  }, [autoStart]);
+
+  // 移動先から「戻る」で復元されたら、押せるログイン画面へ戻す
+  useEffect(
+    () =>
+      onRestoredFromCache(window, () => {
+        setAutoStart("off");
+        setSigningIn(false);
+      }),
+    []
+  );
 
   // iOSアプリで認証シートを閉じられたら、ボタンを押せる状態へ戻す
   useEffect(() => {
@@ -116,7 +132,8 @@ export function LoginScreen() {
     }
   };
 
-  if (autoStarting) return <AppLoadingScreen label="ログインしています" />;
+  if (autoStart === "checking") return <AppLoadingScreen />;
+  if (autoStart === "redirecting") return <AppLoadingScreen label="ログインしています" />;
 
   return (
     <AppEntryScreen>
