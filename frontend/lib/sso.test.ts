@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { AUTO_START_INTERVAL_MS, completeSsoCallback, shouldAutoStartSso } from "@/lib/sso";
+import {
+  AUTO_START_INTERVAL_MS,
+  completeSsoCallback,
+  onRestoredFromCache,
+  shouldAutoStartSso,
+} from "@/lib/sso";
 
 const base = { native: false, search: "", signedOut: false, lastStartedAt: null, now: 1_000_000 };
 
@@ -53,5 +58,23 @@ describe("completeSsoCallback", () => {
     const result = await completeSsoCallback("?state=s", { exchange, setSession: vi.fn() });
     expect(result).toEqual({ ok: false, error: "failed" });
     expect(exchange).not.toHaveBeenCalled();
+  });
+});
+
+describe("onRestoredFromCache", () => {
+  const pageshow = (persisted: boolean) =>
+    Object.assign(new Event("pageshow"), { persisted });
+
+  it("bfcacheからの復元のときだけ呼び、解除後は呼ばない", () => {
+    const target = new EventTarget();
+    const handler = vi.fn();
+    const cleanup = onRestoredFromCache(target, handler);
+    target.dispatchEvent(pageshow(false));
+    expect(handler).not.toHaveBeenCalled();
+    target.dispatchEvent(pageshow(true));
+    expect(handler).toHaveBeenCalledTimes(1);
+    cleanup();
+    target.dispatchEvent(pageshow(true));
+    expect(handler).toHaveBeenCalledTimes(1);
   });
 });
