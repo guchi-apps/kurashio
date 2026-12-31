@@ -34,6 +34,13 @@ export function formatChangelogDate(date: string): string {
  */
 export const APP_CHANGELOG: ChangelogEntry[] = [
   {
+    version: "6.1.0",
+    date: "2026-12-31",
+    changes: [
+      "接続エラー画面で、再試行中でも再読み込みボタンの文字が読めるようになりました。",
+    ],
+  },
+  {
     version: "6.0.0",
     date: "2026-12-30",
     changes: [

@@ -11,7 +11,7 @@ from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
 
-from . import access
+from . import access, sso_sessions
 
 load_dotenv()
 
@@ -269,7 +269,36 @@ def _amr_methods(payload: Dict[str, Any]) -> List[str]:
     return methods
 
 
-def _google_login_rejection(payload: Dict[str, Any], user: Dict[str, Any]) -> Optional[str]:
+def _session_started_at(payload: Dict[str, Any]) -> Optional[float]:
+    """セッションを作った時刻（秒）。`amr` の時刻は更新しても変わらない。"""
+    amr = payload.get("amr")
+    times = [
+        entry["timestamp"]
+        for entry in (amr if isinstance(amr, list) else [])
+        if isinstance(entry, dict) and isinstance(entry.get("timestamp"), (int, float))
+    ]
+    return min(times) if times else None
+
+
+def _is_recorded_sso_session(payload: Dict[str, Any]) -> bool:
+    """このバックエンドが共通ログインで作って控えたセッションか（#960）。"""
+    if "otp" not in _amr_methods(payload):
+        return False
+    try:
+        return sso_sessions.is_recorded(
+            str(payload.get("session_id") or ""), str(payload.get("sub") or "")
+        )
+    except Exception as exc:  # noqa: BLE001 - 確かめられないときは通さず、アカウントのせいにもしない
+        logger.warning("SSO session lookup failed: %s", type(exc).__name__)
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="ログインを確認できません。しばらくしてからやり直してください",
+        ) from exc
+
+
+def _google_login_rejection(
+    payload: Dict[str, Any], user: Dict[str, Any], sso_session: bool = False
+) -> Optional[str]:
     """Googleで確かめたアカウントのログインでなければ、その理由（ログ用・機微情報なし）を返す。
 
     共有の Supabase アカウントには複数のプロバイダーが紐付く（IssueDeck は GitHub、ここは Google）。
@@ -278,7 +307,8 @@ def _google_login_rejection(payload: Dict[str, Any], user: Dict[str, Any]) -> Op
     `user_metadata` は利用者が `updateUser()` で書き換えられるので、本人確認の根拠にしない。
 
     根拠にするのは次の2つで、どちらも利用者が書き換えられない。
-    - トークンの `amr` に `oauth` がある（パスワード・OTP・匿名のセッションではない）
+    - トークンの `amr` に `oauth` がある（パスワード・OTP・匿名のセッションではない）。
+      例外は、共通ログインで作って控えたセッション（`sso_session`）の `otp` だけ（#960）
     - Auth サーバーが返す identities に、トークンのメールと一致し、Google が確認済みとした
       Google の identity がある（identity_data はプロバイダーから受け取った値で、利用者は編集できない）
 
@@ -289,7 +319,7 @@ def _google_login_rejection(payload: Dict[str, Any], user: Dict[str, Any]) -> Op
     if payload.get("is_anonymous") is True:
         return "anonymous session"
     methods = _amr_methods(payload)
-    if "oauth" not in methods:
+    if "oauth" not in methods and not (sso_session and "otp" in methods):
         return f"not an OAuth session (amr={','.join(methods)[:40] or 'none'})"
     email = str(payload.get("email", "")).lower()
     if str(user.get("email", "")).lower() != email:
@@ -323,6 +353,28 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> Dict[str, Any]:
         )
 
     payload = verify_token(token)
+    # 設定を切る（切り戻す）と、控えたセッションも通らなくなり、旧ログインでの入り直しになる
+    sso_enabled = os.getenv("SSO_ENABLED") == "1"
+    sso_session = sso_enabled and "oauth" not in _amr_methods(payload) and _is_recorded_sso_session(payload)
+    decision = authorize_payload(token, payload, sso_session=sso_session)
+    cutoff = decision.sessions_invalid_before
+    if sso_enabled and cutoff is not None:
+        started_at = _session_started_at(payload)
+        if started_at is None or started_at <= cutoff:
+            logger.info("Session discarded: created before logout-all")
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="ログアウトされました",
+                # フロントはこれを見て、操作なしで入り直させない
+                headers={"WWW-Authenticate": "Bearer", "X-Session-Cutoff": "1"},
+            )
+    return payload
+
+
+def authorize_payload(
+    token: str, payload: Dict[str, Any], sso_session: bool = False
+) -> access.AccessDecision:
+    """検証済みトークンの持ち主が、Googleの本人でこのアプリを使えることを確かめる。"""
     email = str(payload.get("email", "")).lower()
     # Supabaseは他アプリと共有のプロジェクト。メール/パスワード登録などで許可リストの
     # アドレスを名乗れてしまわないよう、Googleで確認済みのアカウントのOAuthログインだけ通す（#616）。
@@ -348,7 +400,7 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> Dict[str, Any]:
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    reason = _google_login_rejection(payload, user)
+    reason = _google_login_rejection(payload, user, sso_session)
     if reason:
         logger.warning(
             "Login rejected: not a verified Google login (%s): %s", _mask_email(email), reason
@@ -369,4 +421,4 @@ def get_current_user(token: str = Depends(oauth2_scheme)) -> Dict[str, Any]:
             status_code=status.HTTP_403_FORBIDDEN,
             detail="このGoogleアカウントではログインできません",
         )
-    return payload
+    return decision

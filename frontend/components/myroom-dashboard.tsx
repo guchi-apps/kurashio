@@ -146,6 +146,7 @@ import {
   isPredecessorDevice,
 } from "@/lib/device-inheritance";
 import { AuthError, signOutThisApp } from "@/lib/auth";
+import { markSsoSignedOut } from "@/lib/sso";
 import { initializeNativeNotifications } from "@/lib/native-notifications";
 import { initializeNativeDeviceToken } from "@/lib/native-device-token";
 import { resolveAuthGate, useAuthState } from "@/lib/use-auth";
@@ -917,6 +918,8 @@ export function MyRoomDashboard() {
   }, [isAuthenticated]);
 
   const handleLogout = () => {
+    // 共通ログインが残っていても、直後に自動で入り直さずログイン画面で止める（#960）
+    markSsoSignedOut();
     setIsAuthenticated(false);
     void signOutThisApp();
   };
