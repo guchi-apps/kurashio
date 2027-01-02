@@ -957,7 +957,7 @@ ALTER 権限がない場合は、スクリプトが表示する SQL を管理者
 | `garbage-notion-data-source-id` | 書き出し先の Notion データソースID（`GARBAGE_NOTION_DATA_SOURCE_ID` として同期。`database_id` ではない） |
 | `internal-api-key` | サーバー間参照用APIのトークン（`INTERNAL_API_KEY` として同期）。issue-deck の共有トークン `MYROOM_INTERNAL_API_KEY` が優先で、これはフォールバック（#525） |
 | `internal-control-api-key` | 照明などの操作専用のサーバー間トークン（`INTERNAL_CONTROL_API_KEY` として同期）。共有トークン `MYROOM_INTERNAL_CONTROL_API_KEY` が優先で、これはフォールバック。`internal-api-key` とは**別の値**にする（#419・#525） |
-| `shared-token-api-secret`（item は `apps/issue-deck`） | issue-deck の共有トークンAPIのBearer（`SHARED_TOKEN_API_SECRET` として同期）。取得先URLは organization variable `APP_BASE_URL`。未登録でも環境変数へフォールバックするだけなので、issue-deck の設定画面で `MYROOM_INTERNAL_API_KEY`・`MYROOM_INTERNAL_CONTROL_API_KEY` の利用元に `myroom` が出ているかで確認する（#525） |
+| `shared-token-api-secret` | issue-deck の共有トークンAPIのBearer（`SHARED_TOKEN_API_SECRET` として同期、利用元 `myroom` 専用の鍵）。取得先URLは organization variable `APP_BASE_URL`。未登録でも環境変数へフォールバックするだけなので、issue-deck の設定画面で `MYROOM_INTERNAL_API_KEY`・`MYROOM_INTERNAL_CONTROL_API_KEY` 等の利用元に `myroom` が出ているかで確認する（#525・#989） |
 | `nature-remo-token` | 「電気の操作」カードが赤外線を送るための Nature Remo アクセストークン（`NATURE_REMO_TOKEN` として同期）。https://home.nature.global/ で発行 |
 | `db-name` | 接続先データベース名（`DB_NAME` として同期） |
 | `target-dir` | デプロイ先ディレクトリ（例: `/home/guchi/myroom`） |
